@@ -77,6 +77,8 @@ Configured under `Llm` in `Berean.Agent.Api/appsettings.json`. Ollama always doe
 | `Groq` | Groq's OpenAI-compatible API | Needs `GROQ_API_KEY`. Use `openai/gpt-oss-120b` (`Effort` low/medium/high is sent as `reasoning_effort`). `llama-3.3-70b-versatile` was shut down on 2026-08-16. Watch your plan's tokens-per-minute limit: a deep question is ~5k tokens, so an 8k TPM limit rejects long follow-ups. |
 | `Ollama` | A local model | Works, but small local models ignore the prompt's method and skip citations. |
 
+To offer Groq as an **extra choice** beside another provider (for when you'd rather not spend Claude usage), leave `Provider` as is and list its models under `Llm:GroqModels` (the committed config has `openai/gpt-oss-120b`). They show up in the model dropdown as `(Groq)` when `GROQ_API_KEY` is set in the Agent's environment, and are left out (with a startup warning) when it isn't. A Windows Service only sees an environment variable that existed when it started, so restart the Agent after setting the key. `ApiKeyEnvVar` only renames the key variable of the primary provider.
+
 Claude Code runs locked down for plain text generation: no built-in tools, no MCP servers, no skills, no user or project settings (your own `CLAUDE.md` never reaches it), an empty working directory. Conversations resume the CLI session; if the session is gone, a new one starts with a condensed transcript.
 
 ## Prerequisites

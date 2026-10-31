@@ -30,8 +30,16 @@ public class LlmConfig
     public List<string> Models { get; set; } = [];
 
     /// <summary>
-    /// Environment variable holding the API key. Empty uses the provider's usual one
-    /// (ANTHROPIC_API_KEY, OPENAI_API_KEY, GROQ_API_KEY). Keys are never read from appsettings.
+    /// Groq models to offer in the UI next to the primary provider's, as an alternative that doesn't
+    /// use the primary provider's quota. Needs GROQ_API_KEY;
+    /// left out of the list when it isn't set. Ignored when <see cref="Provider"/> is already Groq
+    /// (then <see cref="Models"/> is the list).
+    /// </summary>
+    public List<string> GroqModels { get; set; } = [];
+
+    /// <summary>
+    /// Environment variable holding the API key for the primary <see cref="Provider"/>.
+    /// Empty uses the provider's usual one (ANTHROPIC_API_KEY, OPENAI_API_KEY, GROQ_API_KEY). Keys are never read from appsettings.
     /// </summary>
     public string ApiKeyEnvVar { get; set; } = "";
 
@@ -55,8 +63,14 @@ public class LlmConfig
         (Models.Count > 0 ? Models : string.IsNullOrWhiteSpace(Model) ? [] : [Model])
             .Where(m => !string.IsNullOrWhiteSpace(m)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
+    /// <summary>Groq models offered beside another primary provider (see <see cref="GroqModels"/>).</summary>
+    public IReadOnlyList<string> BackupGroqModels =>
+        Provider == LlmProvider.Groq
+            ? []
+            : GroqModels.Where(m => !string.IsNullOrWhiteSpace(m)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
     public string ApiKeyEnvVarFor(LlmProvider provider) =>
-        !string.IsNullOrWhiteSpace(ApiKeyEnvVar) ? ApiKeyEnvVar
+        !string.IsNullOrWhiteSpace(ApiKeyEnvVar) && provider == Provider ? ApiKeyEnvVar
         : provider == LlmProvider.OpenAI ? "OPENAI_API_KEY"
         : provider == LlmProvider.Groq ? "GROQ_API_KEY"
         : "ANTHROPIC_API_KEY";

@@ -6,7 +6,7 @@ public record ModelInfo(string Id, string Name, bool IsDefault, bool SupportsToo
 
 /// <summary>
 /// The models the UI can choose between: the configured hosted models (Claude Code, Anthropic
-/// OpenAI or Groq) plus any tool-capable Ollama models that are installed. Also decides which
+/// OpenAI or Groq), any extra Groq models (<c>Llm:GroqModels</c>), plus any tool-capable Ollama models that are installed. Also decides which
 /// provider serves a given model id.
 /// </summary>
 public class ModelRegistryService
@@ -28,9 +28,16 @@ public class ModelRegistryService
         _toolCompatiblePrefixes = config.GetSection("Ollama:ToolCompatibleModels")
             .Get<string[]>() ?? ["llama3.1", "llama3.2", "qwen2.5", "mistral"];
         _log = log;
+
+        if (_llm.BackupGroqModels.Count > 0 && !HasGroqKey)
+            _log.LogWarning("Llm:GroqModels is set but {EnvVar} is not, so the Groq models are left out of the model list.",
+                _llm.ApiKeyEnvVarFor(LlmProvider.Groq));
     }
 
     public LlmConfig Llm => _llm;
+
+    private bool HasGroqKey =>
+        !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(_llm.ApiKeyEnvVarFor(LlmProvider.Groq)));
 
     /// <summary>Which provider and model id serve a request for <paramref name="modelId"/> (null = the default).</summary>
     public (LlmProvider Provider, string Model) Resolve(string? modelId)
@@ -40,7 +47,10 @@ public class ModelRegistryService
             var hosted = _llm.Provider != LlmProvider.Ollama
                 ? _llm.HostedModels.FirstOrDefault(m => m.Equals(modelId, StringComparison.OrdinalIgnoreCase))
                 : null;
-            return hosted is not null ? (_llm.Provider, hosted) : (LlmProvider.Ollama, modelId);
+            if (hosted is not null) return (_llm.Provider, hosted);
+
+            var backup = _llm.BackupGroqModels.FirstOrDefault(m => m.Equals(modelId, StringComparison.OrdinalIgnoreCase));
+            return backup is not null ? (LlmProvider.Groq, backup) : (LlmProvider.Ollama, modelId);
         }
 
         return _llm.Provider != LlmProvider.Ollama
@@ -61,6 +71,12 @@ public class ModelRegistryService
                     SupportsTools: _llm.Provider != LlmProvider.ClaudeCode,
                     Provider: _llm.Provider.ToString()));
         }
+
+        // Extra models from Groq, but only when there is a key to call them with.
+        if (HasGroqKey)
+            foreach (var id in _llm.BackupGroqModels)
+                result.Add(new ModelInfo(id, $"{id} ({Describe(LlmProvider.Groq)})",
+                    IsDefault: false, SupportsTools: true, Provider: nameof(LlmProvider.Groq)));
 
         foreach (var m in await GetOllamaModelsAsync(ct))
             result.Add(m with { IsDefault = defaultProvider == LlmProvider.Ollama && m.Id == defaultModel });
