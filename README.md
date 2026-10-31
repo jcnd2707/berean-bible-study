@@ -27,7 +27,7 @@ A Bible study app with an AI study assistant. The assistant answers from your ow
         └───SignalR──▶ Berean.Agent.Api (5050) ── uses Berean.Core
                           ├─▶ BereanResource.Api : verse text, commentary, word lookups, module profiles
                           ├─▶ Ollama (11434)     : embeddings (always local)
-                          └─▶ the answering model: Claude Code | Anthropic API | OpenAI | Ollama
+                          └─▶ the answering model: Claude Code | Anthropic API | OpenAI | Groq | Ollama
 ```
 
 ## How an answer is built
@@ -74,6 +74,7 @@ Configured under `Llm` in `Berean.Agent.Api/appsettings.json`. Ollama always doe
 | `ClaudeCode` (default) | The `claude` CLI in headless mode, using the login already on this machine | No API key; usage counts against your subscription's limits. **Personal use on your own machine only**; check Anthropic's current terms. |
 | `Anthropic` | Anthropic's API (official SDK) | Needs `ANTHROPIC_API_KEY` in the environment. Prompt caching and effort are set. |
 | `OpenAI` | OpenAI's API | Needs `OPENAI_API_KEY`. |
+| `Groq` | Groq's OpenAI-compatible API | Needs `GROQ_API_KEY`. Use `openai/gpt-oss-120b` (`Effort` low/medium/high is sent as `reasoning_effort`). `llama-3.3-70b-versatile` was shut down on 2026-08-16. Watch your plan's tokens-per-minute limit: a deep question is ~5k tokens, so an 8k TPM limit rejects long follow-ups. |
 | `Ollama` | A local model | Works, but small local models ignore the prompt's method and skip citations. |
 
 Claude Code runs locked down for plain text generation: no built-in tools, no MCP servers, no skills, no user or project settings (your own `CLAUDE.md` never reaches it), an empty working directory. Conversations resume the CLI session; if the session is gone, a new one starts with a condensed transcript.

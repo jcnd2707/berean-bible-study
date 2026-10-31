@@ -175,6 +175,7 @@ public class AgentTests
     [Theory]
     [InlineData(LlmProvider.Anthropic, true)]
     [InlineData(LlmProvider.OpenAI, true)]
+    [InlineData(LlmProvider.Groq, true)]
     [InlineData(LlmProvider.Ollama, false)]
     [InlineData(LlmProvider.ClaudeCode, false)]   // takes --effort on its command line instead
     public async Task Effort_IsSentToTheApiProviders_Only(LlmProvider provider, bool expected)

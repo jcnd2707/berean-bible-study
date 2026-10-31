@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging;
 //   --only id1,id2        run just these questions
 //   --retrieval-only      skip the model; measure retrieval only (fast, model-independent)
 //   --mode compare        run every question in Compare mode
-//   --provider <name>     ollama | claudecode | anthropic | openai (default: Llm:Provider from appsettings)
+//   --provider <name>     ollama | claudecode | anthropic | openai | groq (default: Llm:Provider from appsettings)
 //   --model <name>        model for that provider (default: Llm:Model, or Ollama:DefaultModel for ollama)
 //   --db <path>           use this index file instead of the configured one (e.g. a copy)
 //   --api <url>           BereanResource.Api base URL

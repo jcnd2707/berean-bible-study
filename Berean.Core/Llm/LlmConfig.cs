@@ -13,6 +13,9 @@ public enum LlmProvider
 
     /// <summary>OpenAI's API. Needs an API key.</summary>
     OpenAI,
+
+    /// <summary>Groq's OpenAI-compatible API (open-weight models on Groq hardware). Needs an API key.</summary>
+    Groq,
 }
 
 /// <summary>Bound from the "Llm" section of appsettings.json.</summary>
@@ -28,7 +31,7 @@ public class LlmConfig
 
     /// <summary>
     /// Environment variable holding the API key. Empty uses the provider's usual one
-    /// (ANTHROPIC_API_KEY, OPENAI_API_KEY). Keys are never read from appsettings.
+    /// (ANTHROPIC_API_KEY, OPENAI_API_KEY, GROQ_API_KEY). Keys are never read from appsettings.
     /// </summary>
     public string ApiKeyEnvVar { get; set; } = "";
 
@@ -55,6 +58,7 @@ public class LlmConfig
     public string ApiKeyEnvVarFor(LlmProvider provider) =>
         !string.IsNullOrWhiteSpace(ApiKeyEnvVar) ? ApiKeyEnvVar
         : provider == LlmProvider.OpenAI ? "OPENAI_API_KEY"
+        : provider == LlmProvider.Groq ? "GROQ_API_KEY"
         : "ANTHROPIC_API_KEY";
 }
 

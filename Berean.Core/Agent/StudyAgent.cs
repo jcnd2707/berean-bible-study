@@ -251,7 +251,7 @@ public class StudyAgent
             options.ConversationId = _conversationId;
 
         // How hard a hosted model thinks. (Claude Code takes --effort instead; Ollama has no such setting.)
-        if (_llm.Provider is LlmProvider.Anthropic or LlmProvider.OpenAI &&
+        if (_llm.Provider is LlmProvider.Anthropic or LlmProvider.OpenAI or LlmProvider.Groq &&
             Enum.TryParse<ReasoningEffort>(_llmConfig.Effort, ignoreCase: true, out var effort))
             options.Reasoning = new ReasoningOptions { Effort = effort };
 

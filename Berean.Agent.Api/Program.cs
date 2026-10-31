@@ -117,7 +117,7 @@ namespace Berean.Agent.Api
 
             var (provider, model) = app.Services.GetRequiredService<ModelRegistryService>().Resolve(null);
             app.Logger.LogInformation("Answers from : {Provider} / {Model}", provider, model);
-            if (provider is LlmProvider.Anthropic or LlmProvider.OpenAI)
+            if (provider is LlmProvider.Anthropic or LlmProvider.OpenAI or LlmProvider.Groq)
             {
                 var envVar = llm.ApiKeyEnvVarFor(provider);
                 if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(envVar)))

@@ -1,3 +1,4 @@
+using System.ClientModel;
 using Anthropic;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
@@ -29,6 +30,8 @@ public sealed record LlmClient(IChatClient Client, LlmProvider Provider, string 
 /// </summary>
 public static class ChatClientFactory
 {
+    private const string GroqEndpoint = "https://api.groq.com/openai/v1";
+
     public static LlmClient Create(
         LlmConfig config, LlmProvider provider, string model, ILoggerFactory logFactory)
     {
@@ -40,6 +43,7 @@ public static class ChatClientFactory
             LlmProvider.Ollama => new OllamaApiClient(new Uri(config.OllamaEndpoint), model),
             LlmProvider.Anthropic => CreateAnthropic(config, model),
             LlmProvider.OpenAI => CreateOpenAI(config, model),
+            LlmProvider.Groq => CreateGroq(config, model),
             LlmProvider.ClaudeCode => new ClaudeCodeChatClient(
                 config.ClaudeCode, model, logFactory.CreateLogger<ClaudeCodeChatClient>()),
             _ => throw new NotSupportedException($"Unknown provider {provider}"),
@@ -64,6 +68,14 @@ public static class ChatClientFactory
     {
         var key = RequireKey(config, LlmProvider.OpenAI);
         return new OpenAIClient(key).GetChatClient(model).AsIChatClient();
+    }
+
+    /// <summary>Groq speaks the OpenAI chat-completions protocol, so the OpenAI client is pointed at it.</summary>
+    private static IChatClient CreateGroq(LlmConfig config, string model)
+    {
+        var key = RequireKey(config, LlmProvider.Groq);
+        var options = new OpenAIClientOptions { Endpoint = new Uri(GroqEndpoint) };
+        return new OpenAIClient(new ApiKeyCredential(key), options).GetChatClient(model).AsIChatClient();
     }
 
     private static string RequireKey(LlmConfig config, LlmProvider provider)

@@ -6,7 +6,7 @@ public record ModelInfo(string Id, string Name, bool IsDefault, bool SupportsToo
 
 /// <summary>
 /// The models the UI can choose between: the configured hosted models (Claude Code, Anthropic
-/// or OpenAI) plus any tool-capable Ollama models that are installed. Also decides which
+/// OpenAI or Groq) plus any tool-capable Ollama models that are installed. Also decides which
 /// provider serves a given model id.
 /// </summary>
 public class ModelRegistryService
@@ -77,6 +77,7 @@ public class ModelRegistryService
         LlmProvider.ClaudeCode => "Claude Code",
         LlmProvider.Anthropic => "Anthropic API",
         LlmProvider.OpenAI => "OpenAI API",
+        LlmProvider.Groq => "Groq",
         _ => p.ToString(),
     };
 
