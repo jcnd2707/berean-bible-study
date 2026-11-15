@@ -350,6 +350,26 @@
   flex-direction: column;
 }
 
+// ── Minimal chrome (mobile shell, MOBILE_READING_FIRST_PLAN.md Phase 2) ───────
+// The shell floats its top bar over the reader and sets --chrome-top to the
+// bar's height. Content starts below the bar at scrollTop 0 and scrolls
+// under it, so showing/hiding the bar never moves the text.
+:host(.chrome-minimal) {
+  .verse-list,
+  .state-container,
+  .search-overlay {
+    padding-top: var(--chrome-top, 0px);
+  }
+  .verse-list {
+    // Room for the floating prev/next buttons at the edges.
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+  .passage-heading {
+    padding-top: 8px;
+  }
+}
+
 // ── Dark mode ──────────────────────────────────────────────────────────────
 :host(.reader-theme-dark) .reader-shell {
   background: #1a1815;

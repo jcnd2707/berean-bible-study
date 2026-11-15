@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from "@angular/core";
+import { Component, ElementRef, EventEmitter, OnInit, Output, inject, signal, computed } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { BibleService } from "../../core/services/bible.service";
 import { ResourcesService } from "../../core/services/resources.service";
@@ -17,6 +17,10 @@ export class BookSidebarComponent implements OnInit {
   private readonly bibleService = inject(BibleService);
   private readonly resourcesService = inject(ResourcesService);
   readonly nav = inject(NavigationStateService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** Emitted when a chapter is chosen, so a host showing this as a picker can close it. */
+  @Output() chapterPicked = new EventEmitter<void>();
 
   readonly books = signal<BookEntry[]>([]);
   readonly moduleId = signal<string>("");
@@ -50,6 +54,12 @@ export class BookSidebarComponent implements OnInit {
       next: (books) => {
         this.books.set(books);
         this.nav.setBooks(books);
+        // Open scrolled to the book being read rather than at Genesis.
+        setTimeout(() =>
+          this.host.nativeElement
+            .querySelector(".book-item.active")
+            ?.scrollIntoView({ block: "center" }),
+        );
       },
     });
   }
@@ -69,6 +79,7 @@ export class BookSidebarComponent implements OnInit {
     const current = this.nav.location();
     if (!current) return;
     this.nav.navigate({ ...current, chapter: ch, verse: null });
+    this.chapterPicked.emit();
   }
 
   isActiveBook(book: BookEntry): boolean {

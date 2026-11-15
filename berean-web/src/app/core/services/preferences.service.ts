@@ -7,11 +7,20 @@ export class PreferencesService {
   private readonly FONT_KEY = "berean_fontSize";
   private readonly THEME_KEY = "berean_readerTheme";
   private readonly SPLIT_KEY = "berean_splitViewOnTablet";
+  private readonly STRONGS_KEY = "berean_showStrongs";
 
   readonly fontSize = signal<number>(this.loadFont());
   readonly readerTheme = signal<ReaderTheme>(this.loadTheme());
   /** Opt-in side-by-side reader + study panel on a landscape tablet (default off). */
   readonly splitViewOnTablet = signal<boolean>(this.loadSplit());
+
+  /** Show the Strong's number under each tagged word in the reader (per device, default off). */
+  readonly showStrongs = signal<boolean>(this.loadFlag(this.STRONGS_KEY));
+
+  setShowStrongs(on: boolean): void {
+    this.showStrongs.set(on);
+    this.save(this.STRONGS_KEY, on ? "1" : "0");
+  }
 
   setSplitViewOnTablet(on: boolean): void {
     this.splitViewOnTablet.set(on);
@@ -53,8 +62,12 @@ export class PreferencesService {
   }
 
   private loadSplit(): boolean {
+    return this.loadFlag(this.SPLIT_KEY);
+  }
+
+  private loadFlag(key: string): boolean {
     try {
-      return localStorage.getItem(this.SPLIT_KEY) === "1";
+      return localStorage.getItem(key) === "1";
     } catch {
       return false;
     }

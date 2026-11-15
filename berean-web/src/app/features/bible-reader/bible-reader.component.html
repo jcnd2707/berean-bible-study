@@ -2,7 +2,8 @@
   class="reader-shell"
   [class.reader-shell--dark]="prefs.readerTheme() === 'dark'"
 >
-  <!-- Translation tab bar -->
+  <!-- Translation tab bar (desktop; the mobile shell's top bar owns translation) -->
+  @if (chrome === "full") {
   <div class="trans-bar">
     @for (tab of tabs(); track tab.moduleId) {
       <span
@@ -20,10 +21,11 @@
         class="strongs-toggle"
         [class.on]="showStrongs()"
         title="Show Strong's numbers under each tagged word"
-        (click)="showStrongs.set(!showStrongs())"
+        (click)="prefs.setShowStrongs(!showStrongs())"
       >Strong's</button>
     }
   </div>
+  }
 
   <!-- Search overlay -->
   @if (navState.showSearch()) {
@@ -91,12 +93,16 @@
     !navState.showSessions() &&
     !navState.showProgress()
   ) {
-    <!-- Passage heading -->
-    @if (passageTitle() && !loading()) {
+    <!-- Passage heading: above the list on desktop; inside it on mobile so it scrolls
+         under the floating top bar with the text. -->
+    <ng-template #heading>
       <div class="passage-heading">
         <h1 class="pass-title">{{ passageTitle() }}</h1>
         <p class="pass-sub">{{ activeTab()?.title ?? navState.moduleId() }}</p>
       </div>
+    </ng-template>
+    @if (passageTitle() && !loading() && chrome === "full") {
+      <ng-container *ngTemplateOutlet="heading" />
     }
 
     <!-- Loading -->
@@ -126,7 +132,11 @@
         (pointermove)="onVerseListPointerMove($event)"
         (pointerup)="onVerseListPointerUp($event)"
         (pointercancel)="onVerseListPointerUp($event)"
+        (scroll)="onVerseListScroll($event)"
       >
+        @if (chrome === "minimal") {
+          <ng-container *ngTemplateOutlet="heading" />
+        }
         @for (v of passage()!.verses; track v.verse) {
           <div
             class="v-row"

@@ -5,9 +5,13 @@ import {
   inject,
   signal,
   computed,
+  effect,
   HostBinding,
+  Input,
+  Output,
+  EventEmitter,
 } from "@angular/core";
-import { CommonModule } from "@angular/common";
+import { CommonModule, NgTemplateOutlet } from "@angular/common";
 import { toObservable } from "@angular/core/rxjs-interop";
 import {
   switchMap,
@@ -15,10 +19,10 @@ import {
   catchError,
   distinctUntilChanged,
 } from "rxjs/operators";
-import { EMPTY, forkJoin } from "rxjs";
+import { EMPTY } from "rxjs";
 
 import { BibleService } from "../../core/services/bible.service";
-import { ResourcesService } from "../../core/services/resources.service";
+import { TranslationsService, TabModule } from "../../core/services/translations.service";
 import { NavigationStateService } from "../../core/services/navigation-state.service";
 import { WordSelectionService } from "../../core/services/word-selection.service";
 import { BackStackService } from "../../core/services/back-stack.service";
@@ -27,7 +31,6 @@ import { ClipboardService } from "../../core/services/clipboard";
 import { ReadingProgressService } from "../../core/services/reading-progress.service";
 import { formatReadDate } from "../../core/services/reading-progress";
 import {
-  BibleModuleDetails,
   ChapterResponse,
   Verse,
   StrongsWord,
@@ -43,14 +46,6 @@ import { ProgressPanelComponent } from "../progress/progress-panel.component";
 import { wordForSpeech, overrideKey } from "./speech-word";
 import { formatVerseCitation } from "./verse-citation";
 
-interface TabModule {
-  moduleId: string;
-  label: string; // short display label e.g. "BSB", "KJV"
-  title: string; // full title for tooltip
-  hasStrongs: boolean;
-  language: string;
-}
-
 interface WordMenuEntry {
   word: string; // cleaned, ASCII/lowercase — for lookup and display
   speechWord: string; // accents and case kept — for Hear it
@@ -65,6 +60,7 @@ interface WordMenuEntry {
   standalone: true,
   imports: [
     CommonModule,
+    NgTemplateOutlet,
     SearchPanelComponent,
     ComparePanelComponent,
     NotesListComponent,
@@ -77,7 +73,7 @@ interface WordMenuEntry {
 })
 export class BibleReaderComponent implements OnInit, OnDestroy {
   private readonly bibleService = inject(BibleService);
-  private readonly resourcesService = inject(ResourcesService);
+  private readonly translations = inject(TranslationsService);
   readonly navState = inject(NavigationStateService);
   private readonly wordSelection = inject(WordSelectionService);
   private readonly backStack = inject(BackStackService);
@@ -102,7 +98,31 @@ export class BibleReaderComponent implements OnInit, OnDestroy {
     return this.prefs.readerTheme() === "dark";
   }
 
-  readonly tabs = signal<TabModule[]>([]);
+  /**
+   * "full" (default, desktop) shows the translation tab bar above the passage.
+   * "minimal" (mobile shell) drops it — the shell's top bar owns translation —
+   * and lays the passage out under a floating top bar (MOBILE_READING_FIRST_PLAN.md
+   * Phase 2). The host decides; the reader doesn't sniff the layout.
+   */
+  @Input() chrome: "full" | "minimal" = "full";
+
+  /** Scroll position of the passage, for a host that hides its bar on scroll. */
+  @Output() contentScroll = new EventEmitter<{ top: number; maxTop: number }>();
+
+  @HostBinding("class.chrome-minimal")
+  get hostChromeMinimal(): boolean {
+    return this.chrome === "minimal";
+  }
+
+  onVerseListScroll(event: Event): void {
+    const el = event.target as HTMLElement;
+    this.contentScroll.emit({
+      top: el.scrollTop,
+      maxTop: el.scrollHeight - el.clientHeight,
+    });
+  }
+
+  readonly tabs = this.translations.modules;
   readonly passage = signal<ChapterResponse | null>(null);
   readonly activeVerse = signal<number | null>(null);
   readonly loading = signal(false);
@@ -146,10 +166,11 @@ export class BibleReaderComponent implements OnInit, OnDestroy {
     if (!ok) this.readError.set("Couldn't save — try again.");
   }
 
-  readonly activeTab = computed(
-    () =>
-      this.tabs().find((t) => t.moduleId === this.navState.moduleId()) ?? null,
-  );
+  readonly activeTab = this.translations.active;
+
+  private readonly _modulesLoadFailed = effect(() => {
+    if (this.translations.loadFailed()) this.error.set("Could not load Bible modules.");
+  });
 
   private readonly location$ = toObservable(this.navState.location).pipe(
     distinctUntilChanged(
@@ -318,40 +339,7 @@ export class BibleReaderComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    // Load all bible modules + their details in parallel for proper tab labels
-    this.resourcesService.getBibles().subscribe({
-      next: (mods) => {
-        // Start with moduleId as label, then enrich with details
-        const initial: TabModule[] = mods.map((m) => ({
-          moduleId: m.moduleId,
-          label: m.moduleId,
-          title: m.name,
-          hasStrongs: false,
-          language: m.language,
-        }));
-        this.tabs.set(initial);
-
-        // Fetch details for all modules in parallel
-        forkJoin(
-          mods.map((m) => this.resourcesService.getBibleDetails(m.moduleId)),
-        ).subscribe({
-          next: (details) => {
-            const enriched: TabModule[] = mods.map((m, i) => {
-              const d = details[i] as BibleModuleDetails;
-              return {
-                moduleId: m.moduleId,
-                label: d.translation ?? m.moduleId,
-                title: d.title ?? m.name,
-                hasStrongs: d.hasStrongs ?? false,
-                language: m.language,
-              };
-            });
-            this.tabs.set(enriched);
-          },
-        });
-      },
-      error: () => this.error.set("Could not load Bible modules."),
-    });
+    this.translations.load();
 
     // Update hasStrongs when module changes
     this.module$.subscribe((loc) => {
@@ -401,14 +389,11 @@ export class BibleReaderComponent implements OnInit, OnDestroy {
   }
 
   onModuleTabClick(tab: TabModule): void {
-    const loc = this.navState.location();
-    if (!loc) return;
-    this.navState.setHasStrongs(tab.hasStrongs);
-    this.navState.navigate({ ...loc, moduleId: tab.moduleId, verse: null });
+    this.translations.select(tab);
   }
 
-  /** Show the Strong's number under each tagged word. */
-  readonly showStrongs = signal(false);
+  /** Show the Strong's number under each tagged word (persisted preference). */
+  readonly showStrongs = this.prefs.showStrongs;
 
   /**
    * Whether the chapter on screen carries Strong's tags. Judged from the verses themselves: a
