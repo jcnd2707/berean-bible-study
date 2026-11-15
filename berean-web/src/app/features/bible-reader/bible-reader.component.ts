@@ -108,6 +108,15 @@ export class BibleReaderComponent implements OnInit, OnDestroy {
   @Input() chrome: "full" | "minimal" = "full";
 
   /**
+   * Search and Compare cover the passage as reader overlays on desktop only. The
+   * mobile shell opens them as full-height sheets of its own over a live reader
+   * (MOBILE_READING_FIRST_PLAN.md Phase 5), so the minimal reader never swaps its
+   * text out for them.
+   */
+  readonly searchOpen = computed(() => this.chrome === "full" && this.navState.showSearch());
+  readonly compareOpen = computed(() => this.chrome === "full" && this.navState.showCompare());
+
+  /**
    * Space at the bottom the host covers with a sheet (px; the mobile study
    * sheet, MOBILE_READING_FIRST_PLAN.md Phase 3). The reader shrinks to sit
    * above it, so the verse strip stays visible, and when the sheet grows the

@@ -22,6 +22,20 @@ export class PerspectiveService {
   readonly perspectives = signal<PerspectiveOption[]>([]);
   readonly selectedId = signal<string | null>(null);
 
+  /**
+   * True while the Ask conversation has messages (or is answering): its perspective is locked
+   * for life, so a picker elsewhere (the mobile settings sheet) shows but can't change it.
+   * Published by the chat component, which owns the conversation.
+   */
+  readonly locked = signal(false);
+
+  /**
+   * One-shot request from a picker outside the chat to switch perspective. Changing it means
+   * starting a new conversation, which only the chat can do (it owns the hub session), so it
+   * picks this up and clears it — the same shape as NavigationStateService.requestedRightTab.
+   */
+  readonly requested = signal<{ id: string | null } | null>(null);
+
   readonly ready: Promise<void>;
 
   constructor() {
@@ -40,6 +54,12 @@ export class PerspectiveService {
 
   select(id: string | null): void {
     this.selectedId.set(id);
+  }
+
+  /** Asks the chat to start a new conversation under `id` (null = no perspective). */
+  requestChange(id: string | null): void {
+    if (this.locked()) return;
+    this.requested.set({ id });
   }
 
   /** What StartConversation expects: empty when none is selected. */

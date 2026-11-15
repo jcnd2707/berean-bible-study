@@ -139,7 +139,7 @@ A session becomes **read-only** once it reaches `Sessions:MaxQuestions` or `Sess
 (the chapter fills the screen; study tools open as a bottom sheet over it),
 and touch interactions (long-press word lookup, draggable sheet, the Android
 back button) are handled throughout. On a landscape tablet, **Dock study
-panel** (More, or the Dock button in the sheet's handle row) puts the study
+panel** (the ⋮ menu's Settings, or the Dock button in the sheet's handle row) puts the study
 sheet beside the reader as a resizable column instead; the width is
 remembered, and rotating to portrait turns it back into a bottom sheet. Desktop is unchanged. The Android back button and
 Escape close one overlay/sheet at a time rather than a full nested

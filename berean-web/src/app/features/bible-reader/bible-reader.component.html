@@ -28,14 +28,14 @@
   }
 
   <!-- Search overlay -->
-  @if (navState.showSearch()) {
+  @if (searchOpen()) {
     <div class="search-overlay">
       <app-search-panel (navigate)="navState.closeSearch()" />
     </div>
   }
 
   <!-- Compare overlay -->
-  @if (navState.showCompare() && !navState.showSearch()) {
+  @if (compareOpen() && !searchOpen()) {
     <div class="search-overlay">
       <app-compare-panel />
     </div>
@@ -44,8 +44,8 @@
   <!-- Notes list overlay -->
   @if (
     navState.showNotesList() &&
-    !navState.showSearch() &&
-    !navState.showCompare()
+    !searchOpen() &&
+    !compareOpen()
   ) {
     <div class="search-overlay">
       <app-notes-list />
@@ -55,8 +55,8 @@
   <!-- Study sessions overlay -->
   @if (
     navState.showSessions() &&
-    !navState.showSearch() &&
-    !navState.showCompare() &&
+    !searchOpen() &&
+    !compareOpen() &&
     !navState.showNotesList()
   ) {
     <div class="search-overlay">
@@ -67,8 +67,8 @@
   <!-- Reading progress overlay -->
   @if (
     navState.showProgress() &&
-    !navState.showSearch() &&
-    !navState.showCompare() &&
+    !searchOpen() &&
+    !compareOpen() &&
     !navState.showNotesList() &&
     !navState.showSessions()
   ) {
@@ -86,8 +86,8 @@
 
   <!-- Passage content -->
   @if (
-    !navState.showSearch() &&
-    !navState.showCompare() &&
+    !searchOpen() &&
+    !compareOpen() &&
     !navState.showNotesList() &&
     !navState.showBooks() &&
     !navState.showSessions() &&

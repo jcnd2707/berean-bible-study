@@ -1,6 +1,5 @@
 import { Component, EventEmitter, Output, inject } from "@angular/core";
 import { TabModule, TranslationsService } from "../../core/services/translations.service";
-import { PreferencesService } from "../../core/services/preferences.service";
 import { NavigationStateService } from "../../core/services/navigation-state.service";
 
 /**
@@ -9,7 +8,7 @@ import { NavigationStateService } from "../../core/services/navigation-state.ser
  * reader's translation tab bar on mobile; picking one goes through the same
  * TranslationsService.select() the tabs use, so the book and chapter stay put.
  * The host owns open/closed state (and the back-button registration) and
- * listens for `closed`.
+ * listens for `closed`. (Strong's tagging is a setting, in the overflow sheet.)
  */
 @Component({
   selector: "app-translation-sheet",
@@ -47,18 +46,6 @@ import { NavigationStateService } from "../../core/services/navigation-state.ser
           </p>
         }
       </div>
-
-      <label class="ts-toggle">
-        <span>
-          Strong's numbers
-          <small>Shown under tagged words in translations that have them</small>
-        </span>
-        <input
-          type="checkbox"
-          [checked]="prefs.showStrongs()"
-          (change)="prefs.setShowStrongs($any($event.target).checked)"
-        />
-      </label>
     </div>
   `,
   styles: [
@@ -158,34 +145,11 @@ import { NavigationStateService } from "../../core/services/navigation-state.ser
         font-size: var(--fs-sm);
         color: var(--chrome-muted, rgba(255, 255, 255, 0.5));
       }
-      .ts-toggle {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        min-height: var(--tap-min);
-        padding: 12px 16px;
-        border-top: 1px solid var(--chrome-border, rgba(255, 255, 255, 0.08));
-        font-size: var(--fs-md);
-        flex-shrink: 0;
-        small {
-          display: block;
-          font-size: var(--fs-xs);
-          color: var(--chrome-muted, rgba(255, 255, 255, 0.5));
-        }
-        input {
-          width: 22px;
-          height: 22px;
-          accent-color: #c8922a;
-          flex-shrink: 0;
-        }
-      }
     `,
   ],
 })
 export class TranslationSheetComponent {
   readonly translations = inject(TranslationsService);
-  readonly prefs = inject(PreferencesService);
   readonly nav = inject(NavigationStateService);
 
   @Output() closed = new EventEmitter<void>();

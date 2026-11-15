@@ -46,9 +46,11 @@ import {
   dragShare,
   parseShare,
 } from "../../core/services/dock-share";
+import { OverflowActionId } from "../../core/services/overflow-menu";
+import { SearchPanelComponent } from "../search/search-panel.component";
+import { ComparePanelComponent } from "../compare/compare-panel.component";
 import { TranslationSheetComponent } from "./translation-sheet.component";
-
-type PhoneView = "read" | "more";
+import { OverflowSheetComponent } from "./overflow-sheet.component";
 
 /**
  * Mobile shell (MOBILE_PLAN.md §3, Phone): one view at a time behind a
@@ -76,6 +78,12 @@ type PhoneView = "read" | "more";
  * resize and the share is remembered (dock-share.ts); rotating to portrait
  * drops it back into a bottom sheet at whatever level it was left at.
  *
+ * The ⋮ button and the bottom nav's More open the overflow sheet
+ * (MOBILE_READING_FIRST_PLAN.md Phase 5): every feature the desktop toolbar has as a
+ * button, plus the reading settings. Search and Compare open as full-height sheets over
+ * the live reader rather than replacing its text; Notes, Sessions, Progress and Books
+ * still use the reader's own overlays.
+ *
  * Back / Escape steps the sheet down a level (full → half → closed) via a
  * step-down closer (see back-stack.service.ts). The back button otherwise
  * closes the single most-recently-opened thing, not a nested history: if
@@ -89,7 +97,10 @@ type PhoneView = "read" | "more";
     BibleReaderComponent,
     RightPanelComponent,
     BookSidebarComponent,
+    SearchPanelComponent,
+    ComparePanelComponent,
     TranslationSheetComponent,
+    OverflowSheetComponent,
   ],
   template: `
     <div
@@ -131,9 +142,9 @@ type PhoneView = "read" | "more";
           </button>
           <button
             class="tb-icon"
-            [class.active]="activeView() === 'more'"
-            (click)="setView(activeView() === 'more' ? 'read' : 'more')"
-            aria-label="More"
+            [class.active]="showOverflow()"
+            (click)="toggleOverflow()"
+            aria-label="Menu and settings"
           >
             <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
               <circle cx="10" cy="4" r="1.7" /><circle cx="10" cy="10" r="1.7" /><circle cx="10" cy="16" r="1.7" />
@@ -141,9 +152,7 @@ type PhoneView = "read" | "more";
           </button>
         </div>
 
-        <!-- Kept mounted (not @if) so switching tabs can't drop an
-             in-progress note or interrupt an in-flight chat answer. -->
-        <div class="view" [hidden]="activeView() !== 'read'">
+        <div class="view">
           <app-bible-reader
             chrome="minimal"
             [bottomInset]="readerInset()"
@@ -180,50 +189,6 @@ type PhoneView = "read" | "more";
           }
         }
 
-        @if (activeView() === "more") {
-          <div class="view more-view">
-            <button class="more-item" (click)="nav.toggleSearch()">
-              🔍 Search
-            </button>
-            <button class="more-item" (click)="nav.toggleCompare()">
-              ⇄ Compare
-            </button>
-            <button class="more-item" (click)="nav.toggleNotesList()">
-              📝 My Notes
-            </button>
-            <button class="more-item" (click)="nav.toggleSessions()">
-              🕘 Study sessions
-            </button>
-            <button class="more-item" (click)="nav.toggleProgress()">
-              ✓ Reading progress@if (nav.readingProgress().totalChapters > 0) { · {{ nav.readingProgress().percent }}%}
-            </button>
-            <button class="more-item" (click)="nav.toggleBooks()">
-              📚 Books
-            </button>
-            @if (profiles.current(); as p) {
-              <button class="more-item" (click)="nav.toggleProfileSwitcher()">
-                👤 Switch person ({{ p.name }})
-              </button>
-            }
-            @if (layout.layout() === "tablet") {
-              <button
-                class="more-item"
-                [attr.aria-pressed]="prefs.splitViewOnTablet()"
-                (click)="toggleDock()"
-              >
-                ◫ Dock study panel in landscape: {{ prefs.splitViewOnTablet() ? "On" : "Off" }}
-              </button>
-            }
-            <div class="more-row">
-              <button (click)="prefs.decreaseFontSize()">A−</button>
-              <span>{{ prefs.fontSize() }}px</span>
-              <button (click)="prefs.increaseFontSize()">A+</button>
-              <button (click)="prefs.toggleTheme()">
-                {{ prefs.readerTheme() === "light" ? "☽ Dark" : "☀ Light" }}
-              </button>
-            </div>
-          </div>
-        }
        </div>
 
         <!-- Dock mode: the column's resize edge, between the reader and the sheet. -->
@@ -287,6 +252,17 @@ type PhoneView = "read" | "more";
         </div>
       </div>
 
+      <!-- Search and Compare (Phase 5): full-height sheets over the live reader. -->
+      @if (nav.showSearch()) {
+        <div class="full-sheet" role="dialog" aria-label="Search">
+          <app-search-panel (navigate)="nav.closeSearch()" />
+        </div>
+      } @else if (nav.showCompare()) {
+        <div class="full-sheet" role="dialog" aria-label="Compare translations">
+          <app-compare-panel />
+        </div>
+      }
+
       <!-- Book/chapter picker -->
       @if (nav.showBookDrawer()) {
         <div class="picker-sheet">
@@ -302,6 +278,14 @@ type PhoneView = "read" | "more";
 
       @if (showTranslationSheet()) {
         <app-translation-sheet (closed)="closeTranslations()" />
+      }
+
+      @if (showOverflow()) {
+        <app-overflow-sheet
+          (closed)="closeOverflow()"
+          (picked)="onOverflowPick($event)"
+          (dockToggled)="onOverflowDock()"
+        />
       }
 
       <nav class="bottom-nav">
@@ -328,8 +312,8 @@ type PhoneView = "read" | "more";
         </button>
         <button
           class="nav-btn"
-          [class.active]="activeView() === 'more'"
-          (click)="setView('more')"
+          [class.active]="showOverflow()"
+          (click)="toggleOverflow()"
         >
           <svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="18.5" cy="12" r="1.7" /></svg><span class="nav-label">More</span>
         </button>
@@ -500,43 +484,27 @@ type PhoneView = "read" | "more";
           transition: none;
         }
       }
-      .more-view {
-        overflow-y: auto;
-        padding: 16px;
-        padding-top: calc(var(--topbar-h) + 16px);
-        gap: 10px;
+      /* Search / Compare (Phase 5): over everything, bottom nav included, like the
+         book picker; the panels bring their own header and close button. */
+      .full-sheet {
+        position: absolute;
+        inset: 0;
+        z-index: 35;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding-top: env(safe-area-inset-top);
+        padding-bottom: env(safe-area-inset-bottom);
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
         background: #faf8f3;
         color: #2c2825;
+        animation: sheet-in 0.2s ease;
       }
-      .more-item {
-        display: block;
-        width: 100%;
-        text-align: left;
-        padding: var(--pad-btn);
-        min-height: var(--tap-min);
-        margin-bottom: 8px;
-        background: #fff;
-        border: 1px solid #ddd8ce;
-        border-radius: 8px;
-        font-size: var(--fs-md);
-        font-family: inherit;
-        cursor: pointer;
-      }
-      .more-row {
-        display: flex;
-        align-items: center;
-        gap: var(--gap);
-        margin-top: 12px;
-        button {
-          min-width: var(--tap-min);
-          min-height: var(--tap-min);
-          background: #fff;
-          border: 1px solid #ddd8ce;
-          border-radius: 8px;
-          font-size: var(--fs-md);
-          font-family: inherit;
-          cursor: pointer;
-        }
+      app-search-panel,
+      app-compare-panel {
+        flex: 1;
+        min-height: 0;
       }
       .bottom-nav {
         display: flex;
@@ -596,7 +564,8 @@ type PhoneView = "read" | "more";
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .study-sheet {
+        .study-sheet,
+        .full-sheet {
           transition: none;
           animation: none;
         }
@@ -757,8 +726,6 @@ export class PhoneShellComponent implements OnDestroy {
   private readonly wordSelection = inject(WordSelectionService);
   private readonly backStack = inject(BackStackService);
 
-  readonly activeView = signal<PhoneView>("read");
-
   // ── Study sheet (MOBILE_READING_FIRST_PLAN.md Phase 3) ────────────────────
   /** null = closed (hidden but still mounted). */
   readonly sheetLevel = signal<SheetLevel | null>(null);
@@ -807,7 +774,7 @@ export class PhoneShellComponent implements OnDestroy {
 
   readonly sheetTab = computed(() => this.rightPanel()?.activeTab() ?? null);
   private readonly sheetOpen = computed(() => this.sheetLevel() !== null);
-  readonly readActive = computed(() => !this.sheetOpen() && this.activeView() === "read");
+  readonly readActive = computed(() => !this.sheetOpen() && !this.showOverflow());
   readonly studyActive = computed(() => this.sheetOpen() && this.sheetTab() !== "ask");
   readonly askActive = computed(() => this.sheetOpen() && this.sheetTab() === "ask");
   /** What the Study button returns to: the last tab that wasn't Ask. */
@@ -877,18 +844,16 @@ export class PhoneShellComponent implements OnDestroy {
       this.nav.showProgress(),
   );
 
-  /** The bar only hides over the passage itself: any other view or overlay keeps it. */
+  /** The bar only hides over the passage itself: an overlay or the full sheet keeps it. */
   readonly barVisible = computed(
     () =>
       !this.barScrolledAway() ||
-      this.activeView() !== "read" ||
       this.overlayOpen() ||
       (this.sheetLevel() === "full" && !this.docked()),
   );
 
   readonly showChapterButtons = computed(
     () =>
-      this.activeView() === "read" &&
       !this.overlayOpen() &&
       !this.nav.showBookDrawer() &&
       !this.showTranslationSheet() &&
@@ -933,8 +898,6 @@ export class PhoneShellComponent implements OnDestroy {
     this.backStack.close(this.closeTranslationsFn);
   }
 
-  private readonly closeToReadFn = () => this.setView("read");
-
   /** Back / Escape: step the sheet down a level; `true` tells BackStackService it is still open. */
   private readonly sheetBackFn = (): boolean => {
     const level = this.sheetLevel();
@@ -972,7 +935,6 @@ export class PhoneShellComponent implements OnDestroy {
     if (this.overlayOpen()) {
       untracked(() => {
         this.dismissSheet();
-        this.setView("read");
       });
     }
   });
@@ -980,9 +942,9 @@ export class PhoneShellComponent implements OnDestroy {
   /** Opens the sheet at `level`, or moves an open one there. */
   openSheet(level: SheetLevel): void {
     this.dragHeight.set(null);
-    // Leaving More for the sheet: don't go through setView(), whose back-stack
-    // close would race the open() below (see BackStackService).
-    if (this.activeView() !== "read") this.activeView.set("read");
+    // The overflow sheet gives way without a back-stack close, which would race
+    // the open() below (see BackStackService); open() takes over its entry.
+    this.showOverflow.set(false);
     const wasOpen = this.sheetLevel() !== null;
     this.sheetLevel.set(level);
     if (!wasOpen) this.backStack.open(this.sheetBackFn);
@@ -1004,10 +966,10 @@ export class PhoneShellComponent implements OnDestroy {
     this.backStack.close(this.sheetBackFn);
   }
 
-  /** Read: close the sheet and leave More. */
+  /** Read: close the study sheet and the menu, leaving just the passage. */
   goRead(): void {
     this.closeSheet();
-    this.setView("read");
+    this.closeOverflow();
   }
 
   /** Study: half height on the last reference tab (not Ask), unless one is already showing. */
@@ -1025,23 +987,63 @@ export class PhoneShellComponent implements OnDestroy {
     this.nav.requestRightTab("ask", "full");
   }
 
-  /**
-   * Switches between Read and More, registering with the back button only
-   * when crossing that boundary. BackStackService tracks a single
-   * most-recent entry (see its own doc comment), so this, the study sheet and
-   * the overlays share it; back always closes whatever opened last.
-   */
-  setView(view: PhoneView): void {
-    if (view === this.activeView()) return;
-    if (view === "read") {
-      this.backStack.close(this.closeToReadFn);
-    } else {
-      // More is a full view: the sheet makes way for it. open() below takes
-      // over the sheet's history entry in place.
-      this.dismissSheet();
-      this.backStack.open(this.closeToReadFn);
+  // ── Overflow sheet (MOBILE_READING_FIRST_PLAN.md Phase 5) ─────────────────
+  readonly showOverflow = signal(false);
+  private readonly closeOverflowFn = () => this.closeOverflow();
+
+  toggleOverflow(): void {
+    if (this.showOverflow()) this.closeOverflow();
+    else this.openOverflow();
+  }
+
+  openOverflow(): void {
+    if (this.showOverflow()) return;
+    // A modal sheet over the study sheet would leave the study sheet without
+    // a back-button entry of its own (BackStackService tracks one at a time),
+    // so the study sheet makes way, as the old More view did.
+    this.dismissSheet();
+    this.showOverflow.set(true);
+    this.backStack.open(this.closeOverflowFn);
+  }
+
+  closeOverflow(): void {
+    if (!this.showOverflow()) return;
+    this.showOverflow.set(false);
+    this.backStack.close(this.closeOverflowFn);
+  }
+
+  /** A row in the overflow sheet: the sheet closes first so what opens next owns the back button. */
+  onOverflowPick(id: OverflowActionId): void {
+    this.closeOverflow();
+    switch (id) {
+      case "search":
+        this.nav.toggleSearch();
+        break;
+      case "compare":
+        this.nav.toggleCompare();
+        break;
+      case "progress":
+        this.nav.toggleProgress();
+        break;
+      case "sessions":
+        this.nav.toggleSessions();
+        break;
+      case "notes":
+        this.nav.toggleNotesList();
+        break;
+      case "books":
+        this.nav.toggleBooks();
+        break;
+      case "profile":
+        this.nav.toggleProfileSwitcher();
+        break;
     }
-    this.activeView.set(view);
+  }
+
+  /** Docking shows the study column, so the menu steps aside to let the change be seen. */
+  onOverflowDock(): void {
+    this.closeOverflow();
+    this.toggleDock();
   }
 
   /** Flips the dock preference; turning it on also shows the study column so the change is visible. */

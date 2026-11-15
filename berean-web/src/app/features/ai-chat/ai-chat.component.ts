@@ -8,6 +8,8 @@ import {
   ViewChild,
   ElementRef,
   AfterViewChecked,
+  effect,
+  untracked,
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
@@ -174,6 +176,20 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   private subs: Subscription[] = [];
   private shouldScroll = false;
+
+  // The settings sheet's perspective picker lives outside this component (mobile shell),
+  // so it reads the lock from, and sends change requests through, PerspectiveService.
+  private readonly _publishPerspectiveLock = effect(() => {
+    this.perspectiveService.locked.set(this.messages().length > 0 || this.isStreaming());
+  });
+  private readonly _perspectiveRequest = effect(() => {
+    const req = this.perspectiveService.requested();
+    if (!req) return;
+    untracked(() => {
+      this.perspectiveService.requested.set(null);
+      if (!this.perspectiveService.locked()) void this.onPerspectiveChange(req.id ?? "");
+    });
+  });
 
   ngOnInit(): void {
     this.subs.push(
