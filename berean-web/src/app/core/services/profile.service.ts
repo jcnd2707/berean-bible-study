@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from "@angular/core";
-import { HttpClient } from "@angular/common/http";
+import { HttpClient, HttpErrorResponse } from "@angular/common/http";
 import { Observable, firstValueFrom } from "rxjs";
 import { environment } from "../../../environments/environment";
 import { AgentHubService } from "./agent-hub.service";
@@ -13,6 +13,8 @@ export interface Profile {
 }
 
 const STORAGE_KEY = "berean_profileId";
+/** The last profile the server confirmed, so the app can open offline (see init). */
+const SNAPSHOT_KEY = "berean_profileSnapshot";
 
 /**
  * "Who's studying?" profiles — a name picker, not a login (see PROFILES_AND_SESSIONS_PLAN.md D1).
@@ -54,10 +56,22 @@ export class ProfileService {
     try {
       const profile = await firstValueFrom(this.http.get<Profile>(`${this.base}/api/profiles/${storedId}`));
       this.current.set(profile);
-    } catch {
+      this.saveSnapshot(profile);
+    } catch (err) {
+      if (!(err instanceof HttpErrorResponse && err.status === 404)) {
+        // Anything but "that profile doesn't exist" means we couldn't find out: offline or a Wi-Fi
+        // hop (status 0, or the 504 the service worker answers uncached requests with), or the
+        // server down. Open as the remembered profile from the last confirmed copy rather than the
+        // picker, which couldn't list anyone either; the service worker still has the
+        // recently-read chapters (MOBILE_READING_FIRST_PLAN.md Phase 6).
+        const snapshot = this.loadSnapshot();
+        if (snapshot?.id === storedId) this.current.set(snapshot);
+        return;
+      }
       // 404 — the stored id no longer exists. Clear it so the picker shows instead of looping.
       try {
         localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(SNAPSHOT_KEY);
       } catch {}
     }
   }
@@ -75,7 +89,10 @@ export class ProfileService {
   async rename(id: string, name: string): Promise<Profile> {
     const profile = await firstValueFrom(this.http.put<Profile>(`${this.base}/api/profiles/${id}`, { name }));
     this.profiles.update((list) => list.map((p) => (p.id === id ? profile : p)));
-    if (this.current()?.id === id) this.current.set(profile);
+    if (this.current()?.id === id) {
+      this.current.set(profile);
+      this.saveSnapshot(profile);
+    }
     return profile;
   }
 
@@ -101,6 +118,7 @@ export class ProfileService {
   /** The picker's first-ever choice: nothing has loaded under any profile yet, so no reload is needed. */
   select(profile: Profile): void {
     this.setStoredId(profile.id);
+    this.saveSnapshot(profile);
     this.current.set(profile);
   }
 
@@ -117,6 +135,21 @@ export class ProfileService {
     this.setStoredId(profile.id);
     location.reload();
     return { ok: true };
+  }
+
+  private saveSnapshot(profile: Profile): void {
+    try {
+      localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(profile));
+    } catch {}
+  }
+
+  private loadSnapshot(): Profile | null {
+    try {
+      const raw = localStorage.getItem(SNAPSHOT_KEY);
+      return raw ? (JSON.parse(raw) as Profile) : null;
+    } catch {
+      return null;
+    }
   }
 
   private setStoredId(id: string): void {

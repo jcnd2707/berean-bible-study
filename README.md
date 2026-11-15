@@ -158,6 +158,17 @@ of the three services, routing `/resource` and `/agent` to the two APIs
 and everything else to the web app; `environments/*.ts` already switches
 to origin-relative API URLs whenever the page is loaded over `https:`.
 
+Over HTTPS (or on `localhost`) the web app also installs as a PWA, with a service worker
+(`ngsw-config.json`, production builds only). The app shell and icons are cached, so the installed app
+opens instantly and without the server. Chapters, commentary, cross-references and the module lists you've
+already read are kept too (chapter text for 7 days, the lists for a day), so a chapter you have read opens
+offline; search, notes, reading progress and everything under `/agent` (Ask, the SignalR hub) are never
+cached, and Ask shows "Can't reach the study server" with a Try again button while the server is away.
+When a new web build is deployed, an open app shows an "Update available" bar and switches to it when you
+press Reload (it keeps your place); nothing swaps mid-read. The status bar colour follows the reader theme,
+and the ⋮ menu carries a one-time, dismissible "Add to home screen" tip for browser tabs that aren't
+installed yet.
+
 ## Security model
 
 Berean has **no authentication or authorization** anywhere: any request that reaches an API is served. Run it on `localhost` or on a trusted private network only, behind your own reverse proxy and auth if you need to expose it further. CORS is restricted to the origins in `Cors:AllowedOrigins`, but that only stops browsers from other sites from calling in on a victim's behalf — it isn't a substitute for real access control.

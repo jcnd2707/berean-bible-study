@@ -448,6 +448,8 @@ import { OverflowSheetComponent } from "./overflow-sheet.component";
         overflow: hidden;
         display: flex;
         flex-direction: column;
+        /* Landscape with a notch on the right (the left one is the nav rail's). */
+        padding-right: env(safe-area-inset-right);
       }
       .chapter-btn {
         position: absolute;
@@ -603,7 +605,7 @@ import { OverflowSheetComponent } from "./overflow-sheet.component";
       }
       .sheet-close {
         position: absolute;
-        right: 8px;
+        right: max(8px, env(safe-area-inset-right));
         top: 4px;
         width: var(--tap-min);
         height: var(--tap-min);
@@ -649,6 +651,11 @@ import { OverflowSheetComponent } from "./overflow-sheet.component";
         position: absolute;
         left: 8px;
       }
+      /* Safe areas (Phase 6): the sheet's content stays clear of a right-hand notch. The bottom is
+         the bottom nav's, which sits below the sheet and pads for the home indicator. */
+      .study-sheet .sheet-body {
+        padding-right: env(safe-area-inset-right);
+      }
       .dock-handle {
         flex: none;
         width: 20px;
@@ -674,6 +681,10 @@ import { OverflowSheetComponent } from "./overflow-sheet.component";
       .picker-sheet {
         position: absolute;
         inset: 0;
+        /* Covers the bottom nav, so it pads for the home indicator itself. */
+        padding-bottom: env(safe-area-inset-bottom);
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
         background: #0d1a26;
         z-index: 30;
         display: flex;
@@ -707,7 +718,7 @@ import { OverflowSheetComponent } from "./overflow-sheet.component";
           width: 56px;
           border-top: none;
           border-right: 1px solid var(--chrome-border);
-          padding-bottom: 0;
+          padding-bottom: env(safe-area-inset-bottom);
           padding-left: env(safe-area-inset-left);
         }
         .views {

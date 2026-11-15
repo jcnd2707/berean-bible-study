@@ -4,6 +4,7 @@ import { PreferencesService } from "../../core/services/preferences.service";
 import { LayoutService } from "../../core/services/layout.service";
 import { ProfileService } from "../../core/services/profile.service";
 import { PerspectiveService } from "../../core/services/perspective.service";
+import { PwaService } from "../../core/services/pwa.service";
 import {
   OVERFLOW_ACTIONS,
   OverflowActionId,
@@ -34,6 +35,30 @@ import {
       </div>
 
       <div class="os-body">
+        <!-- Install tip (MOBILE_READING_FIRST_PLAN.md Phase 6): once, never a modal. -->
+        @if (pwa.showInstallHint(true)) {
+          <div class="os-tip" role="note">
+            <svg class="os-tip-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="6" y="2.5" width="12" height="19" rx="2.5" /><path d="M12 8v6M9.3 11.5L12 14.2l2.7-2.7" />
+            </svg>
+            <span class="os-tip-body">
+              <strong>Add to home screen</strong>
+              <span>{{ pwa.installText() }}</span>
+              @if (!secure) {
+                <a [href]="setupUrl" target="_blank" rel="noopener">Setup notes</a>
+              }
+              @if (pwa.canPromptInstall()) {
+                <button class="os-tip-install" (click)="pwa.promptInstall()">Install</button>
+              }
+            </span>
+            <button class="os-tip-dismiss" (click)="pwa.dismissInstallHint()" aria-label="Dismiss tip">
+              <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+        }
+
         @for (a of actions; track a.id) {
           @if (a.id !== "profile" || profiles.current()) {
             <button class="os-item" (click)="picked.emit(a.id)">
@@ -195,6 +220,62 @@ import {
         overscroll-behavior: contain;
         padding-bottom: 8px;
       }
+      .os-tip {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin: 10px 12px 4px;
+        padding: 10px 4px 10px 12px;
+        background: var(--chrome-chip-bg, rgba(255, 255, 255, 0.06));
+        border: 0.5px solid var(--chrome-chip-border, rgba(255, 255, 255, 0.14));
+        border-radius: 10px;
+        font-size: var(--fs-sm);
+      }
+      .os-tip-icon {
+        flex: none;
+        margin-top: 2px;
+        color: #c8922a;
+      }
+      .os-tip-body {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        span {
+          color: var(--chrome-muted, rgba(255, 255, 255, 0.5));
+        }
+        a {
+          color: #c8922a;
+          padding: 6px 0;
+        }
+      }
+      .os-tip-install {
+        min-height: 36px;
+        margin-top: 6px;
+        padding: 0 14px;
+        background: #c8922a;
+        color: #1a1208;
+        border: none;
+        border-radius: 999px;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .os-tip-dismiss {
+        flex: none;
+        width: var(--tap-min, 44px);
+        height: var(--tap-min, 44px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: -6px 0;
+        background: transparent;
+        border: none;
+        color: var(--chrome-muted, rgba(255, 255, 255, 0.5));
+        cursor: pointer;
+      }
       .os-item {
         display: flex;
         align-items: center;
@@ -319,6 +400,11 @@ export class OverflowSheetComponent {
   readonly layout = inject(LayoutService);
   readonly profiles = inject(ProfileService);
   readonly perspectives = inject(PerspectiveService);
+  readonly pwa = inject(PwaService);
+
+  /** Installing needs HTTPS; without it the tip points at the README section that explains how. */
+  readonly secure = window.isSecureContext;
+  readonly setupUrl = "https://github.com/jcnd2707/berean-bible-study#mobile--tablet";
 
   readonly actions = OVERFLOW_ACTIONS;
 

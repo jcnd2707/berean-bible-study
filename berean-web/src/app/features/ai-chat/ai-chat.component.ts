@@ -119,6 +119,8 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   readonly messages = signal<ChatMessage[]>([]);
   readonly inputText = signal("");
   readonly hubState = signal<HubState>("disconnected");
+  /** The browser says there is no network at all (as opposed to the server being down). */
+  readonly offline = signal(typeof navigator !== "undefined" && navigator.onLine === false);
   readonly agentReady = signal(false);
   readonly ragChunks = signal(0);
   readonly error = signal<string | null>(null);
@@ -191,7 +193,16 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     });
   });
 
+  private readonly onOffline = () => this.offline.set(true);
+  private readonly onOnline = () => {
+    this.offline.set(false);
+    // The network is back: reconnect rather than leaving the panel on "Try again".
+    if (this.hubState() === "disconnected") void this.reconnect();
+  };
+
   ngOnInit(): void {
+    window.addEventListener("offline", this.onOffline);
+    window.addEventListener("online", this.onOnline);
     this.subs.push(
       this.hub.state$.subscribe((s) => {
         this.hubState.set(s);
@@ -318,7 +329,7 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     );
 
     this.hub.connect().catch(() => {
-      this.error.set("Could not connect to the Agent hub at localhost:5050.");
+      // Nothing to add: the disconnected state shows the "Can't reach the study server" panel.
     });
   }
 
@@ -330,6 +341,8 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   ngOnDestroy(): void {
+    window.removeEventListener("offline", this.onOffline);
+    window.removeEventListener("online", this.onOnline);
     this.subs.forEach((s) => s.unsubscribe());
   }
 

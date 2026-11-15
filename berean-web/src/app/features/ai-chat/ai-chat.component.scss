@@ -410,6 +410,26 @@
   }
 }
 
+/* Offline / server down: louder than the idle empty state, with a real tap target. */
+.unreachable {
+  padding: 16px 24px;
+  gap: 8px;
+  .unreachable-title {
+    font-size: var(--fs-md);
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.6);
+  }
+  .empty-hint {
+    color: rgba(255, 255, 255, 0.4);
+    max-width: 28em;
+  }
+}
+.unreachable-btn {
+  min-height: var(--tap-min, 44px);
+  padding: 0 18px;
+  font-size: var(--fs-sm);
+}
+
 .msg-row {
   display: flex;
 

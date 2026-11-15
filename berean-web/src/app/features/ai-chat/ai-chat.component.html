@@ -290,6 +290,19 @@
       </div>
     }
 
+    <!-- Offline, or the Agent API is down (MOBILE_READING_FIRST_PLAN.md Phase 6): say so plainly
+         rather than leaving an empty panel. Reading and notes keep working. -->
+    @if (messages().length === 0 && hubState() === "disconnected") {
+      <div class="empty-state unreachable" role="status">
+        <p class="unreachable-title">Can't reach the study server</p>
+        <p class="empty-hint">
+          {{ offline() ? "You're offline." : "The server isn't answering." }}
+          Ask needs it; the Bible text you've already read is still available.
+        </p>
+        <button class="reconnect-btn unreachable-btn" (click)="reconnect()">Try again</button>
+      </div>
+    }
+
     @for (msg of messages(); track $index; let i = $index) {
       @if (msg.role === "user") {
         <div class="msg-row msg-row--user">

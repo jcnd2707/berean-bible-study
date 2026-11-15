@@ -1,0 +1,55 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "resources": {
+        "files": ["/favicon.ico", "/index.html", "/manifest.webmanifest", "/*.css", "/*.js"]
+      }
+    },
+    {
+      "name": "assets",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/icons/**", "/speech/**", "/**/*.(svg|png|webp|woff|woff2)"]
+      }
+    }
+  ],
+  "dataGroups": [
+    {
+      "name": "scripture",
+      "urls": [
+        "**/api/bible/*/*/*",
+        "**/api/bible/*/*/*/*",
+        "**/api/commentary/*/*/*",
+        "**/api/commentary/*/*/*/*",
+        "**/api/crossreferences/*/*/*",
+        "**/api/books/*/chapters",
+        "**/api/books/*/chapters/*",
+        "**/api/dictionary/*/lookup"
+      ],
+      "cacheConfig": {
+        "strategy": "performance",
+        "maxSize": 300,
+        "maxAge": "7d"
+      }
+    },
+    {
+      "name": "module-lists",
+      "urls": [
+        "**/api/resources/*",
+        "**/api/bible/*",
+        "**/api/bible/*/books",
+        "**/api/books/*"
+      ],
+      "cacheConfig": {
+        "strategy": "performance",
+        "maxSize": 30,
+        "maxAge": "1d"
+      }
+    }
+  ]
+}
