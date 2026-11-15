@@ -110,7 +110,7 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   private readonly sanitizer = inject(DomSanitizer);
   readonly layout = inject(LayoutService);
 
-  /** MOBILE_PLAN.md §5: the collapsed tablet/phone header moves Mode/
+  /** The collapsed tablet/phone header moves Mode/
    *  Perspective/Model into this sheet instead of cramming them into the row. */
   readonly showSettingsSheet = signal(false);
 

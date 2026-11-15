@@ -63,7 +63,7 @@ export class ProfileService {
         // hop (status 0, or the 504 the service worker answers uncached requests with), or the
         // server down. Open as the remembered profile from the last confirmed copy rather than the
         // picker, which couldn't list anyone either; the service worker still has the
-        // recently-read chapters (MOBILE_READING_FIRST_PLAN.md Phase 6).
+        // recently-read chapters.
         const snapshot = this.loadSnapshot();
         if (snapshot?.id === storedId) this.current.set(snapshot);
         return;

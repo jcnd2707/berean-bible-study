@@ -2,7 +2,7 @@ import { HttpInterceptorFn } from "@angular/common/http";
 import { environment } from "../../../environments/environment";
 
 /**
- * Keeps search requests out of the service worker's cache (MOBILE_READING_FIRST_PLAN.md Phase 6).
+ * Keeps search requests out of the service worker's cache.
  *
  * ngsw-config.json caches module lists with a prefix pattern (`/api/bible/*`) because ngsw's URL
  * globs are not anchored at the end, and that pattern would also swallow `/api/bible/KJV/search`,

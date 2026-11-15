@@ -11,7 +11,7 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideHttpClient(withFetch(), withInterceptors([profileInterceptor, swBypassInterceptor])),
-    // Offline shell + recently-read chapters (MOBILE_READING_FIRST_PLAN.md Phase 6; see ngsw-config.json).
+    // Offline shell + recently-read chapters.
     // Production builds only, and browsers only run it on HTTPS or localhost. Registered once the app
     // settles, or after 30s: the chat's open connection can keep it from ever settling.
     provideServiceWorker('ngsw-worker.js', {

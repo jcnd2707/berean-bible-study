@@ -112,7 +112,7 @@ export class NotesComponent implements OnInit, OnDestroy {
 
   /**
    * The panel this lives in now keeps it mounted rather than destroying it
-   * on a tab/view switch (MOBILE_PLAN.md §1), so the 1s debounce above
+   * on a tab/view switch, so the 1s debounce above
    * normally has time to fire on its own. This is a backstop for the paths
    * that still can destroy it — e.g. closing the app — so a keystroke made
    * in the last second before that isn't silently dropped.

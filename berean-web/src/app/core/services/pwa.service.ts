@@ -23,7 +23,7 @@ const HINT_DISMISSED_KEY = "berean_installHintDismissed";
 const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;
 
 /**
- * PWA behaviour (MOBILE_READING_FIRST_PLAN.md Phase 6): the "update available" bar, the
+ * PWA behaviour: the "update available" bar, the
  * `theme-color` meta that follows the reader theme, and the install tip. Everything degrades to a
  * no-op where there is no service worker (plain-HTTP origins, `ng serve`).
  */

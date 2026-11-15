@@ -1,5 +1,5 @@
 /**
- * What the mobile overflow sheet offers (MOBILE_READING_FIRST_PLAN.md Phase 5), kept apart from
+ * What the mobile overflow sheet offers, kept apart from
  * the component so the list can be tested against the desktop toolbar it has to replace.
  */
 

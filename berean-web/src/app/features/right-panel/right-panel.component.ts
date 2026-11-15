@@ -75,7 +75,6 @@ import { WordSelectionService } from "../../core/services/word-selection.service
           Kept mounted and hidden via [hidden], not @if — switching tabs
           used to destroy/recreate these, which silently dropped an
           in-progress note save that hadn't hit its debounce yet
-          (MOBILE_PLAN.md §1, "one important catch").
         -->
         <app-commentary [hidden]="activeTab() !== 'commentary'" />
         <app-notes [hidden]="activeTab() !== 'notes'" />

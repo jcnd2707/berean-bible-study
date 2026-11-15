@@ -15,8 +15,7 @@ import { AiChatComponent } from "../ai-chat/ai-chat.component";
 import { DictionaryPanelComponent } from "../dictionary/dictionary-panel.component";
 
 /**
- * Today's four-pane layout (MOBILE_PLAN.md §3, Desktop), unchanged except
- * for the touch/resize fixes from phase 0/1. Picked by AppComponent when
+ * The desktop four-pane layout. Picked by AppComponent when
  * `LayoutService.layout() === 'desktop'`.
  */
 @Component({
@@ -284,7 +283,7 @@ export class DesktopShellComponent implements AfterViewInit, OnDestroy {
    * Re-clamps existing pane sizes to the new viewport bounds on resize,
    * instead of resetting them. A full reset here made the Android soft
    * keyboard's resize event, and rotation, wipe out any size the user had
-   * dragged (MOBILE_PLAN.md §1, problem 3).
+   * dragged.
    */
   private reclampSizes(): void {
     const el = this.mainAreaRef.nativeElement;

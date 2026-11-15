@@ -30,7 +30,7 @@ export class BookReaderComponent implements OnInit {
 
   @ViewChild('readingPane') readingPaneRef!: ElementRef<HTMLElement>;
 
-  /** MOBILE_PLAN.md §5: the fixed 200px chapter sidebar has no room on
+  /** The fixed 200px chapter sidebar has no room on
    *  tablet/phone — it becomes a drawer opened by a "Chapters" button. */
   readonly showChapterDrawer = signal(false);
 

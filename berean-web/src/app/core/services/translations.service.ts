@@ -15,7 +15,7 @@ export interface TabModule {
 /**
  * The Bible modules the reader can show, shared so the desktop reader's
  * translation tabs and the mobile shell's translation sheet read one list and
- * switch translation the same way (MOBILE_READING_FIRST_PLAN.md Phase 2).
+ * switch translation the same way.
  */
 @Injectable({ providedIn: "root" })
 export class TranslationsService {

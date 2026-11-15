@@ -12,7 +12,7 @@ import {
 } from "../../core/services/overflow-menu";
 
 /**
- * The mobile overflow sheet (MOBILE_READING_FIRST_PLAN.md Phase 5): every feature the desktop
+ * The mobile overflow sheet: every feature the desktop
  * toolbar shows as a button, plus the reading settings, one tap from the ⋮ button or the bottom
  * nav's More. A bottom sheet over a dimmed reader, so font size and theme changes show as they
  * are made. The host owns open/closed state and the back-button registration, and acts on
@@ -35,7 +35,7 @@ import {
       </div>
 
       <div class="os-body">
-        <!-- Install tip (MOBILE_READING_FIRST_PLAN.md Phase 6): once, never a modal. -->
+        <!-- Install tip: once, never a modal. -->
         @if (pwa.showInstallHint(true)) {
           <div class="os-tip" role="note">
             <svg class="os-tip-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

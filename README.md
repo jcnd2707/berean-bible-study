@@ -138,7 +138,15 @@ A session becomes **read-only** once it reaches `Sessions:MaxQuestions` or `Sess
 `berean-web` is responsive: phones and tablets share one reading-first shell
 (the chapter fills the screen; study tools open as a bottom sheet over it),
 and touch interactions (long-press word lookup, draggable sheet, the Android
-back button) are handled throughout. On a landscape tablet, **Dock study
+back button) are handled throughout. The top bar is just a menu, the reference
+and translation chips and a ⋮ menu (search, compare, progress, sessions, notes,
+books, profile, and settings such as font size, theme, Strong's tagging and
+perspective); it hides while you scroll down. Tapping a verse offers
+Commentary / Cross-refs / Notes / Ask, which open the study sheet on that verse.
+The sheet snaps to peek, half and full height: drag its handle row (a quick
+flick jumps a level), and the back button or Escape steps it down one level
+before closing it. An Ask answer keeps streaming while the sheet is dismissed.
+On a landscape tablet, **Dock study
 panel** (the ⋮ menu's Settings, or the Dock button in the sheet's handle row) puts the study
 sheet beside the reader as a resizable column instead; the width is
 remembered, and rotating to portrait turns it back into a bottom sheet. Desktop is unchanged. The Android back button and

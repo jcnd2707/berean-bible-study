@@ -1,6 +1,5 @@
 /**
- * Scroll-driven show/hide of the mobile top bar (MOBILE_READING_FIRST_PLAN.md
- * Phase 2). Pure so it can be tested under node like the other helpers: the
+ * Scroll-driven show/hide of the mobile top bar. Pure so it can be tested under node like the other helpers: the
  * shell feeds it each scroll position and renders `hidden`.
  *
  * The bar hides after a sustained scroll down and returns after a short scroll

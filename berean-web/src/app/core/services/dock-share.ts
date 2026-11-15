@@ -1,6 +1,5 @@
 /**
- * Width maths for the docked study column (MOBILE_READING_FIRST_PLAN.md
- * Phase 4): what fraction of the shell the column takes on a landscape tablet,
+ * Width maths for the docked study column: what fraction of the shell the column takes on a landscape tablet,
  * how a drag changes it, and how it is read back from localStorage. Pure, so
  * it is tested under node like the other helpers. The share is remembered per
  * orientation under the same `berean_tabletStudyShare_*` keys the old tablet

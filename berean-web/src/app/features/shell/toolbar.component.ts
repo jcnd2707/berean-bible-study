@@ -3,24 +3,13 @@ import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { NavigationStateService } from "../../core/services/navigation-state.service";
 import { PreferencesService } from "../../core/services/preferences.service";
-import { LayoutService } from "../../core/services/layout.service";
 
 @Component({
   selector: "app-toolbar",
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="toolbar" [class.toolbar--topmost]="layout.layout() === 'tablet'">
-      <!-- Desktop shows BookSidebar inline; tablet/phone open it as a drawer instead. -->
-      @if (layout.layout() !== "desktop") {
-        <button
-          class="tb-btn tb-btn--icon"
-          (click)="nav.toggleBookDrawer()"
-          title="Books & chapters"
-        >
-          ☰
-        </button>
-      }
+    <div class="toolbar">
       <button
         class="tb-btn"
         (click)="nav.prevChapter()"
@@ -149,11 +138,6 @@ import { LayoutService } from "../../core/services/layout.service";
         border-bottom: 1px solid rgba(255, 255, 255, 0.05);
         flex-shrink: 0;
       }
-      /* On tablet this is the topmost element (desktop has the title bar
-         above it), so it needs the notch/status-bar inset itself. */
-      .toolbar--topmost {
-        padding-top: calc(6px + env(safe-area-inset-top));
-      }
       .tb-btn {
         background: rgba(255, 255, 255, 0.05);
         border: 0.5px solid rgba(255, 255, 255, 0.1);
@@ -242,7 +226,6 @@ import { LayoutService } from "../../core/services/layout.service";
 export class ToolbarComponent {
   readonly nav = inject(NavigationStateService);
   readonly prefs = inject(PreferencesService);
-  readonly layout = inject(LayoutService);
 
   readonly editing = signal(false);
   readonly refInput = signal("");

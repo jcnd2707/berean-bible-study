@@ -94,7 +94,7 @@
   z-index: 39;
 }
 
-// The book dropdown becomes a sheet on touch (MOBILE_PLAN.md §5) — an
+// The book dropdown becomes a sheet on touch — an
 // absolutely-positioned dropdown pinned to the button doesn't work well
 // at phone/tablet widths.
 @media (pointer: coarse) {
@@ -258,7 +258,7 @@
   flex-shrink: 0;
 }
 
-// Drawer variant (MOBILE_PLAN.md §5): tablet/phone have no room for a
+// Drawer variant: tablet/phone have no room for a
 // permanent 200px column, so it overlays the reading pane instead.
 .chapter-drawer-backdrop {
   position: absolute;

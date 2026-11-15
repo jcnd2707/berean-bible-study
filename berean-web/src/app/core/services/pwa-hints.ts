@@ -1,5 +1,5 @@
 /**
- * Pure decisions behind the PWA polish (MOBILE_READING_FIRST_PLAN.md Phase 6), kept apart from
+ * Pure decisions behind the PWA polish, kept apart from
  * the services and components so they can be tested the same way as the other pure modules.
  */
 

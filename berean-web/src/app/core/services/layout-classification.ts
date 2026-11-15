@@ -3,9 +3,8 @@
 //
 // Classified by the viewport's shorter side, not raw width — width alone
 // can't separate a phone from a tablet, because a phone rotated to
-// landscape gets *wider* than a tablet held in portrait. See MOBILE_PLAN.md
-// §1–2 for the measurements this is based on (phone 411×789, tablet
-// 533×752).
+// landscape gets *wider* than a tablet held in portrait. Measured devices:
+// phone 411×789, tablet 533×752.
 export type Layout = "phone" | "tablet" | "desktop";
 
 export const PHONE_MAX_SHORT_SIDE = 480;
@@ -22,7 +21,7 @@ export type ShellKind = "desktop" | "phone";
 /**
  * Which shell to render. Desktop gets the desktop shell; everything else —
  * phones and tablets in either orientation — gets the one mobile shell
- * (PhoneShellComponent; MOBILE_READING_FIRST_PLAN.md Phases 1 and 4).
+ * (PhoneShellComponent).
  */
 export function pickShell(layout: Layout): ShellKind {
   return layout === "desktop" ? "desktop" : "phone";
@@ -30,7 +29,7 @@ export function pickShell(layout: Layout): ShellKind {
 
 /**
  * Whether the mobile shell shows the study sheet as a right-hand column
- * instead of a bottom sheet (MOBILE_READING_FIRST_PLAN.md Phase 4): only on a
+ * instead of a bottom sheet: only on a
  * landscape tablet whose user opted in (`splitViewOnTablet`). Rotating to
  * portrait turns it back into a bottom sheet at the same tab.
  */

@@ -4,7 +4,7 @@ import { LayoutService } from "../../core/services/layout.service";
 import { PwaService } from "../../core/services/pwa.service";
 
 /**
- * "Update available — reload" (MOBILE_READING_FIRST_PLAN.md Phase 6). A one-line bar floating over
+ * "Update available — reload". A one-line bar floating over
  * the shell, shown once a new build has been downloaded by the service worker. The swap only
  * happens when the button is pressed, never mid-read; "Later" hides it until the next time a
  * check finds the update still waiting (the next launch or resume).

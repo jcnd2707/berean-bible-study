@@ -53,25 +53,23 @@ import { TranslationSheetComponent } from "./translation-sheet.component";
 import { OverflowSheetComponent } from "./overflow-sheet.component";
 
 /**
- * Mobile shell (MOBILE_PLAN.md §3, Phone): one view at a time behind a
- * bottom nav, since there's no room to show the reader alongside anything
- * else at 411px wide. Picked by AppComponent via pickShell() for phones and
- * tablets alike; only desktop gets its own shell
- * (MOBILE_READING_FIRST_PLAN.md Phases 1 and 4).
+ * Mobile shell: the reader fills the screen and everything else is a
+ * sheet or a full-screen view over it (see README, "Mobile & tablet").
+ * Picked by AppComponent via pickShell() for phones and tablets alike; only
+ * desktop gets its own shell.
  *
- * The top bar is the reading-first one (MOBILE_READING_FIRST_PLAN.md Phase 2):
+ * The top bar is the reading-first one:
  * menu, reference chip, translation chip, overflow. It floats over the views
  * and hides on scroll-down (chrome-scroll.ts); the reader runs with
  * chrome="minimal" and insets its text by --chrome-top.
  *
- * Study tools are one bottom sheet over the reader (MOBILE_READING_FIRST_PLAN.md
- * Phase 3): RightPanel's tabs (Commentary, Notes, Cross-refs, Dictionary, Ask)
+ * Study tools are one bottom sheet over the reader: RightPanel's tabs (Commentary, Notes, Cross-refs, Dictionary, Ask)
  * at peek / half / full, dragged by the handle row only so the text inside
  * can still scroll. Nothing else is docked, so the reader stays visible and
  * scrollable above it. The sheet is always mounted — closing it only hides
  * it — so an Ask answer keeps streaming and a note keeps its draft.
  *
- * Dock mode (MOBILE_READING_FIRST_PLAN.md Phase 4): on a landscape tablet whose
+ * Dock mode: on a landscape tablet whose
  * user turned on "Dock study panel" (splitViewOnTablet), the same sheet renders
  * as a right-hand column beside the reader instead of over it: same component,
  * same tab, same state, different placement. The column's left edge drags to
@@ -79,7 +77,7 @@ import { OverflowSheetComponent } from "./overflow-sheet.component";
  * drops it back into a bottom sheet at whatever level it was left at.
  *
  * The ⋮ button and the bottom nav's More open the overflow sheet
- * (MOBILE_READING_FIRST_PLAN.md Phase 5): every feature the desktop toolbar has as a
+ *: every feature the desktop toolbar has as a
  * button, plus the reading settings. Search and Compare open as full-height sheets over
  * the live reader rather than replacing its text; Notes, Sessions, Progress and Books
  * still use the reader's own overlays.
@@ -109,7 +107,7 @@ import { OverflowSheetComponent } from "./overflow-sheet.component";
     >
       <div class="views" #views [class.docked]="docked()">
        <div class="main">
-        <!-- Reading-first top bar (MOBILE_READING_FIRST_PLAN.md Phase 2): floats
+        <!-- Reading-first top bar: floats
              over the views so hiding it on scroll never reflows the text. The
              reader (and each other view) reserves --chrome-top for it. -->
         <div
@@ -323,8 +321,7 @@ import { OverflowSheetComponent } from "./overflow-sheet.component";
   styles: [
     `
       .phone-shell {
-        /* Chrome colors follow the reader theme (MOBILE_READING_FIRST_PLAN.md
-           "Light chrome on mobile?"): dark by default, light when the reader is. */
+        /* Chrome colors follow the reader theme: dark by default, light when the reader is. */
         --chrome-bg: #0d1a26;
         --chrome-fg: #e8e3d8;
         --chrome-muted: rgba(255, 255, 255, 0.5);
@@ -706,7 +703,7 @@ import { OverflowSheetComponent } from "./overflow-sheet.component";
       }
 
       /* Too short for a top bar + a full-height view + a bottom bar
-         (MOBILE_PLAN.md §3, phone landscape): the bottom nav becomes a side
+         (phone landscape): the bottom nav becomes a side
          rail. The top bar stays (it floats, and hides on scroll) so the
          book picker and translation chip remain reachable. */
       @media (max-height: 450px) {
@@ -737,7 +734,7 @@ export class PhoneShellComponent implements OnDestroy {
   private readonly wordSelection = inject(WordSelectionService);
   private readonly backStack = inject(BackStackService);
 
-  // ── Study sheet (MOBILE_READING_FIRST_PLAN.md Phase 3) ────────────────────
+  // ── Study sheet ────────────────────
   /** null = closed (hidden but still mounted). */
   readonly sheetLevel = signal<SheetLevel | null>(null);
   /** Sheet height in px while the handle is being dragged; null at rest. */
@@ -769,7 +766,7 @@ export class PhoneShellComponent implements OnDestroy {
     return this.heights()[level === "full" ? "half" : level];
   });
 
-  // ── Dock mode (MOBILE_READING_FIRST_PLAN.md Phase 4) ──────────────────────
+  // ── Dock mode ──────────────────────
   /** Landscape tablet with "Dock study panel" on: the sheet is a right-hand column. */
   readonly docked = computed(() =>
     dockSheet(this.layout.layout(), this.layout.orientation(), this.prefs.splitViewOnTablet()),
@@ -833,7 +830,7 @@ export class PhoneShellComponent implements OnDestroy {
     return `${name} ${loc.chapter}${verse}`;
   });
 
-  // ── Reading-first top bar (MOBILE_READING_FIRST_PLAN.md Phase 2) ──────────
+  // ── Reading-first top bar ──────────
   readonly showTranslationSheet = signal(false);
   private readonly closeTranslationsFn = () => this.closeTranslations();
 
@@ -998,7 +995,7 @@ export class PhoneShellComponent implements OnDestroy {
     this.nav.requestRightTab("ask", "full");
   }
 
-  // ── Overflow sheet (MOBILE_READING_FIRST_PLAN.md Phase 5) ─────────────────
+  // ── Overflow sheet ─────────────────
   readonly showOverflow = signal(false);
   private readonly closeOverflowFn = () => this.closeOverflow();
 

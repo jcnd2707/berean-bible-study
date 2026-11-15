@@ -264,7 +264,7 @@ export class NavigationStateService {
     this._location.set({ moduleId: translation, book: abbr, chapter, verse });
     this._requestedCommentaryModule.set(moduleId);
     // Peek, so the verse the citation points at stays visible above the sheet
-    // (MOBILE_READING_FIRST_PLAN.md Phase 3).
+    //.
     this._requestedSheetLevel.set("peek");
     this._requestedRightTab.set("commentary");
   }
@@ -281,7 +281,7 @@ export class NavigationStateService {
   }
 
   /**
-   * One-tap jump from the verse action bar (MOBILE_PLAN.md §3) to a study-panel
+   * One-tap jump from the verse action bar to a study-panel
    * tab. On the mobile shell it opens the study sheet at `level` (half for the
    * reference tools, full for Ask unless told otherwise).
    */

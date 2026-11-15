@@ -57,7 +57,7 @@ export class ComparePanelComponent implements OnInit, AfterViewInit {
   readonly activeVerse = computed(() => this.nav.verse());
 
   /**
-   * MOBILE_PLAN.md §5: up to 4 side-by-side columns are unreadable below
+   * Up to 4 side-by-side columns are unreadable below
    * desktop widths (~100px/column on a phone). Phone always interleaves;
    * tablet interleaves in portrait (no room for even 2 columns) and in
    * landscape once there are 3+ translations (2 still fit side by side).

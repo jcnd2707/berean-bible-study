@@ -2,7 +2,7 @@
 const assert = require('node:assert');
 const { classifyLayout, pickShell, dockSheet } = require('../.tmp/layout-classification.bundle.js');
 
-// Measured devices (MOBILE_PLAN.md §1)
+// Measured devices
 assert.equal(classifyLayout(411, 789), 'phone');   // phone portrait
 assert.equal(classifyLayout(789, 411), 'phone');   // phone landscape — same short side
 assert.equal(classifyLayout(533, 752), 'tablet');  // tablet portrait
@@ -22,13 +22,13 @@ assert.equal(classifyLayout(1400, 300), 'desktop');
 assert.equal(classifyLayout(700, 700), 'tablet');
 console.log('edge cases ok');
 
-// Shell picking (MOBILE_READING_FIRST_PLAN.md Phases 1 and 4): one mobile shell for every non-desktop viewport
+// Shell picking: one mobile shell for every non-desktop viewport
 assert.equal(pickShell('desktop'), 'desktop');
 assert.equal(pickShell('phone'), 'phone');
 assert.equal(pickShell('tablet'), 'phone');
 console.log('pickShell ok');
 
-// Docked study column (Phase 4): landscape tablet with the opt-in, nothing else
+// Docked study column: landscape tablet with the opt-in, nothing else
 assert.equal(dockSheet('tablet', 'landscape', true), true);
 assert.equal(dockSheet('tablet', 'landscape', false), false);  // opt-in only
 assert.equal(dockSheet('tablet', 'portrait', true), false);    // rotating collapses it to a bottom sheet

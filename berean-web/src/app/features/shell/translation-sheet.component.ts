@@ -4,7 +4,7 @@ import { NavigationStateService } from "../../core/services/navigation-state.ser
 
 /**
  * Bottom sheet listing the Bible translations, opened from the mobile top
- * bar's translation chip (MOBILE_READING_FIRST_PLAN.md Phase 2). Replaces the
+ * bar's translation chip. Replaces the
  * reader's translation tab bar on mobile; picking one goes through the same
  * TranslationsService.select() the tabs use, so the book and chapter stay put.
  * The host owns open/closed state (and the back-button registration) and

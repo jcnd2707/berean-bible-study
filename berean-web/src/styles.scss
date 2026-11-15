@@ -1,7 +1,7 @@
 @import "tailwindcss/preflight" layer(base);
 @import "tailwindcss/utilities" layer(utilities);
 
-/* ── Design tokens: size & density (MOBILE_PLAN.md §4.2) ────────────────
+/* ── Design tokens: size & density ─────────────────────────────
    Fine pointer (mouse/trackpad) gets the compact desktop sizing that's
    shipped since day one. `(pointer: coarse)` — touchscreens, including a
    touch-enabled laptop — raises text and tap targets without branching

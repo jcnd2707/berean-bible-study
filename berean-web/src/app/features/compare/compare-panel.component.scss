@@ -276,7 +276,7 @@
   color: #2C2825;
 }
 
-// ── Interleaved view (MOBILE_PLAN.md §5) ────────────────────────────────────
+// ── Interleaved view ───────────────────────────────────────────────────
 .interleaved-list {
   flex: 1;
   overflow-y: auto;
@@ -345,7 +345,7 @@
 
 // The picker becomes a bottom sheet on touch — an absolutely-positioned
 // dropdown pinned to the "+ Add" button doesn't work well at phone/tablet
-// widths (MOBILE_PLAN.md §5, "the '+ Add' dropdown becomes a sheet").
+// widths.
 .picker-backdrop {
   position: fixed;
   inset: 0;

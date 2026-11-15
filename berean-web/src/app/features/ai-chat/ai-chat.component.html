@@ -44,7 +44,7 @@
               <option [value]="p.id">{{ p.label }}</option>
             }
           </select>
-          <!-- Visible instead of only a title tooltip — can't hover on touch (MOBILE_PLAN.md §4.3) -->
+          <!-- Visible instead of only a title tooltip — can't hover on touch -->
           @if (messages().length > 0) {
             <small class="select-hint">New chat to change</small>
           }
@@ -114,7 +114,7 @@
         </button>
       </div>
     } @else {
-      <!-- Collapsed header (MOBILE_PLAN.md §5): Mode/Perspective/Model move
+      <!-- Collapsed header: Mode/Perspective/Model move
            into the ⚙ settings sheet, quick-asks move above the input. -->
       <div class="head-actions">
         <button
@@ -290,7 +290,7 @@
       </div>
     }
 
-    <!-- Offline, or the Agent API is down (MOBILE_READING_FIRST_PLAN.md Phase 6): say so plainly
+    <!-- Offline, or the Agent API is down: say so plainly
          rather than leaving an empty panel. Reading and notes keep working. -->
     @if (messages().length === 0 && hubState() === "disconnected") {
       <div class="empty-state unreachable" role="status">

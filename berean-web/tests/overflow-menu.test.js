@@ -2,7 +2,7 @@
 const assert = require('node:assert');
 const { OVERFLOW_ACTIONS, TOOLBAR_ON_MOBILE, progressSuffix } = require('../.tmp/overflow-menu.bundle.js');
 
-// Every toolbar button is reachable on mobile (MOBILE_READING_FIRST_PLAN.md Phase 5 acceptance)
+// Every toolbar button is reachable on mobile
 const ids = OVERFLOW_ACTIONS.map((a) => a.id);
 assert.equal(new Set(ids).size, ids.length, 'action ids are unique');
 for (const { toolbar, mobile } of TOOLBAR_ON_MOBILE) {

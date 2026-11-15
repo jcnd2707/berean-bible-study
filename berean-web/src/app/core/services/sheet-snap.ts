@@ -1,6 +1,5 @@
 /**
- * Snap and flick maths for the mobile study sheet (MOBILE_READING_FIRST_PLAN.md
- * Phase 3). Pure, in pixels, so it can be tested under node like the other
+ * Snap and flick maths for the mobile study sheet. Pure, in pixels, so it can be tested under node like the other
  * helpers: the shell measures its container, feeds in drag positions, and
  * renders whatever level comes back.
  *

@@ -5,7 +5,7 @@ export type BackCloser = () => boolean | void;
 
 /**
  * Makes the Android back button close whatever overlay/sheet/drawer is on
- * screen instead of leaving the app (MOBILE_PLAN.md §4.4). Escape shares
+ * screen instead of leaving the app. Escape shares
  * `closeTopMost()` so both close the same thing the same way.
  *
  * Today's overlays are mutually exclusive (NavigationStateService only ever
@@ -17,7 +17,7 @@ export type BackCloser = () => boolean | void;
  * synchronous `pushState` of whatever opens next.
  *
  * A closer may instead *step down* — the study sheet goes full → half → closed
- * (MOBILE_READING_FIRST_PLAN.md Phase 3) — by returning `true`: it stays the
+ * — by returning `true`: it stays the
  * registered closer and gets a fresh history entry, so the next press steps
  * again. That entry is pushed only once the previous one is already gone
  * (inside the popstate handler, or instead of calling history.back() for

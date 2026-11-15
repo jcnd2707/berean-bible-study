@@ -351,7 +351,7 @@
   flex-direction: column;
 }
 
-// ── Minimal chrome (mobile shell, MOBILE_READING_FIRST_PLAN.md Phase 2) ───────
+// ── Minimal chrome (mobile shell) ─────────────────────
 // The shell floats its top bar over the reader and sets --chrome-top to the
 // bar's height. Content starts below the bar at scrollTop 0 and scrolls
 // under it, so showing/hiding the bar never moves the text.
@@ -521,7 +521,7 @@
   letter-spacing: 0.2px;
 }
 
-// ── Touch word lookup (MOBILE_PLAN.md §4.3) ─────────────────────────────────
+// ── Touch word lookup ──────────────────────────────────────────────────────
 .word-menu {
   position: fixed;
   transform: translate(-50%, calc(-100% - 8px));

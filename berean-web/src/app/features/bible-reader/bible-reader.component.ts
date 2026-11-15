@@ -102,15 +102,14 @@ export class BibleReaderComponent implements OnInit, OnDestroy {
   /**
    * "full" (default, desktop) shows the translation tab bar above the passage.
    * "minimal" (mobile shell) drops it — the shell's top bar owns translation —
-   * and lays the passage out under a floating top bar (MOBILE_READING_FIRST_PLAN.md
-   * Phase 2). The host decides; the reader doesn't sniff the layout.
+   * and lays the passage out under a floating top bar. The host decides; the reader doesn't sniff the layout.
    */
   @Input() chrome: "full" | "minimal" = "full";
 
   /**
    * Search and Compare cover the passage as reader overlays on desktop only. The
    * mobile shell opens them as full-height sheets of its own over a live reader
-   * (MOBILE_READING_FIRST_PLAN.md Phase 5), so the minimal reader never swaps its
+   *, so the minimal reader never swaps its
    * text out for them.
    */
   readonly searchOpen = computed(() => this.chrome === "full" && this.navState.showSearch());
@@ -118,7 +117,7 @@ export class BibleReaderComponent implements OnInit, OnDestroy {
 
   /**
    * Space at the bottom the host covers with a sheet (px; the mobile study
-   * sheet, MOBILE_READING_FIRST_PLAN.md Phase 3). The reader shrinks to sit
+   * sheet). The reader shrinks to sit
    * above it, so the verse strip stays visible, and when the sheet grows the
    * selected verse is scrolled back into view instead of ending up under it.
    */
@@ -221,7 +220,7 @@ export class BibleReaderComponent implements OnInit, OnDestroy {
   );
 
   /**
-   * Touch word lookup (MOBILE_PLAN.md §4.3): a coarse pointer can't
+   * Touch word lookup: a coarse pointer can't
    * double-click, and a long-press starts Android's own text-selection UI
    * instead — which brings up the native copy/share toolbar, and that
    * toolbar renders on top of any custom UI, covering it. Rather than try
@@ -280,7 +279,7 @@ export class BibleReaderComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Chapter swipe (MOBILE_PLAN.md §4.3, phase 5, optional): a horizontal
+   * Chapter swipe: a horizontal
    * drag that ends before the long-press timer fires goes to the
    * previous/next chapter instead, ignored when vertical movement
    * dominates so it doesn't fight a normal scroll.

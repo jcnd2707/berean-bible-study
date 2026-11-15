@@ -21,7 +21,7 @@ export class KeyboardShortcutsService implements OnDestroy {
     const isInput = tag === "input" || tag === "textarea" || tag === "select";
 
     // Escape — close the top-most open overlay, sharing the same
-    // "close top-most" logic as the Android back button (MOBILE_PLAN.md §4.4).
+    // "close top-most" logic as the Android back button.
     if (e.key === "Escape") {
       if (this.backStack.closeTopMost()) {
         e.preventDefault();
