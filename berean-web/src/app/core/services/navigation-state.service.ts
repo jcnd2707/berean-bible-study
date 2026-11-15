@@ -2,6 +2,7 @@ import { Injectable, inject, signal, computed } from "@angular/core";
 import { BibleLocation, Verse, CommentaryEntry, BookEntry, ReadChapter } from "../models";
 import { BackStackService } from "./back-stack.service";
 import { chapterKey, computeProgress } from "./reading-progress";
+import { SheetLevel, defaultLevelForTab } from "./sheet-snap";
 
 export type RightTab = "commentary" | "notes" | "xrefs" | "dictionary" | "ask";
 
@@ -62,6 +63,7 @@ export class NavigationStateService {
   private readonly _showProgress = signal<boolean>(false);
   private readonly _continuingBanner = signal<ContinuingSessionInfo | null>(null);
   private readonly _requestedRightTab = signal<RightTab | null>(null);
+  private readonly _requestedSheetLevel = signal<SheetLevel>("half");
   private readonly _requestedCommentaryModule = signal<string | null>(null);
   private readonly _requestedBook = signal<BookRequest | null>(null);
 
@@ -87,6 +89,8 @@ export class NavigationStateService {
 
   // One-shot requests the panels consume (used when a chat citation is clicked).
   readonly requestedRightTab = this._requestedRightTab.asReadonly();
+  /** How tall the mobile study sheet should open for the pending tab request; other shells ignore it. */
+  readonly requestedSheetLevel = this._requestedSheetLevel.asReadonly();
   readonly requestedCommentaryModule = this._requestedCommentaryModule.asReadonly();
   readonly requestedBook = this._requestedBook.asReadonly();
 
@@ -259,6 +263,9 @@ export class NavigationStateService {
     this.closeBooks();
     this._location.set({ moduleId: translation, book: abbr, chapter, verse });
     this._requestedCommentaryModule.set(moduleId);
+    // Peek, so the verse the citation points at stays visible above the sheet
+    // (MOBILE_READING_FIRST_PLAN.md Phase 3).
+    this._requestedSheetLevel.set("peek");
     this._requestedRightTab.set("commentary");
   }
 
@@ -273,8 +280,13 @@ export class NavigationStateService {
     this._requestedBook.set({ moduleId, chapterIndex });
   }
 
-  /** One-tap jump from the verse action bar (MOBILE_PLAN.md §3) to a study-panel tab. */
-  requestRightTab(tab: RightTab): void {
+  /**
+   * One-tap jump from the verse action bar (MOBILE_PLAN.md §3) to a study-panel
+   * tab. On the mobile shell it opens the study sheet at `level` (half for the
+   * reference tools, full for Ask unless told otherwise).
+   */
+  requestRightTab(tab: RightTab, level: SheetLevel = defaultLevelForTab(tab)): void {
+    this._requestedSheetLevel.set(level);
     this._requestedRightTab.set(tab);
   }
   clearRequestedRightTab(): void {

@@ -47,11 +47,11 @@ import { WordSelectionService } from "../../core/services/word-selection.service
           Cross-refs
         </button>
         <!--
-          Desktop and the phone shell already show the dictionary and chat
-          themselves (always-visible panel / sheet / Ask view), so they'd be
-          redundant tabs here — and a second AiChatComponent would open a
-          second SignalR subscription. Only the tablet split shell has no
-          other home for them, so it opts in with [hostsDictionaryAndAsk].
+          Desktop shows the dictionary and chat in panels of its own, so they'd
+          be redundant tabs here — and a second AiChatComponent would open a
+          second SignalR subscription. The hosts with no other home for them
+          (the mobile study sheet, the tablet split shell) opt in with
+          [hostsDictionaryAndAsk].
         -->
         @if (hostsDictionaryAndAsk) {
           <button
@@ -161,7 +161,7 @@ export class RightPanelComponent {
   private readonly nav = inject(NavigationStateService);
   private readonly wordSelection = inject(WordSelectionService);
 
-  /** True only in the tablet split shell: adds Dictionary and Ask as tabs. */
+  /** True in the mobile study sheet and the tablet split shell: adds Dictionary and Ask as tabs. */
   @Input() hostsDictionaryAndAsk = false;
 
   readonly activeTab = signal<RightTab>("commentary");
@@ -176,7 +176,7 @@ export class RightPanelComponent {
 
   // Looking up a word should switch to the Dictionary tab where there's no
   // separate dictionary panel to show it in. Only applies when this panel
-  // hosts the tab (tablet split shell); the phone shell opens its own sheet.
+  // hosts the tab (the study sheet and tablet split shell, which also make sure it is visible).
   private readonly _wordLookupSwitch = effect(() => {
     const selection = this.wordSelection.selection();
     if (!selection) return;

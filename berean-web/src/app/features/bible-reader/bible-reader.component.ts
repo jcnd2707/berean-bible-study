@@ -6,6 +6,7 @@ import {
   signal,
   computed,
   effect,
+  ElementRef,
   HostBinding,
   Input,
   Output,
@@ -105,6 +106,31 @@ export class BibleReaderComponent implements OnInit, OnDestroy {
    * Phase 2). The host decides; the reader doesn't sniff the layout.
    */
   @Input() chrome: "full" | "minimal" = "full";
+
+  /**
+   * Space at the bottom the host covers with a sheet (px; the mobile study
+   * sheet, MOBILE_READING_FIRST_PLAN.md Phase 3). The reader shrinks to sit
+   * above it, so the verse strip stays visible, and when the sheet grows the
+   * selected verse is scrolled back into view instead of ending up under it.
+   */
+  @Input() set bottomInset(px: number) {
+    const grew = px > this._bottomInset;
+    this._bottomInset = px;
+    if (grew && this.activeVerse() !== null) {
+      requestAnimationFrame(() =>
+        this.host.nativeElement
+          .querySelector(".v-row.sel")
+          ?.scrollIntoView({ block: "nearest", behavior: "smooth" }),
+      );
+    }
+  }
+  private _bottomInset = 0;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  @HostBinding("style.padding-bottom.px")
+  get hostBottomInset(): number | null {
+    return this._bottomInset > 0 ? this._bottomInset : null;
+  }
 
   /** Scroll position of the passage, for a host that hides its bar on scroll. */
   @Output() contentScroll = new EventEmitter<{ top: number; maxTop: number }>();

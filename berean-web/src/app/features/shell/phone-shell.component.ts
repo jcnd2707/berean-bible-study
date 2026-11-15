@@ -1,10 +1,21 @@
-import { Component, OnDestroy, computed, effect, inject, signal } from "@angular/core";
+import {
+  Component,
+  ElementRef,
+  OnDestroy,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from "@angular/core";
 import { BibleReaderComponent } from "../bible-reader/bible-reader.component";
 import { RightPanelComponent } from "../right-panel/right-panel.component";
-import { AiChatComponent } from "../ai-chat/ai-chat.component";
-import { DictionaryPanelComponent } from "../dictionary/dictionary-panel.component";
 import { BookSidebarComponent } from "../book-sidebar/book-sidebar.component";
-import { NavigationStateService } from "../../core/services/navigation-state.service";
+import {
+  NavigationStateService,
+  RightTab,
+} from "../../core/services/navigation-state.service";
 import { WordSelectionService } from "../../core/services/word-selection.service";
 import { BackStackService } from "../../core/services/back-stack.service";
 import { PreferencesService } from "../../core/services/preferences.service";
@@ -16,9 +27,19 @@ import {
   INITIAL_CHROME_SCROLL,
   nextChromeScroll,
 } from "../../core/services/chrome-scroll";
+import {
+  SheetLevel,
+  SheetSample,
+  clampSheetHeight,
+  releaseVelocity,
+  resolveRelease,
+  sheetHeights,
+  stepDown,
+  stepOnTap,
+} from "../../core/services/sheet-snap";
 import { TranslationSheetComponent } from "./translation-sheet.component";
 
-type PhoneView = "read" | "study" | "ask" | "more";
+type PhoneView = "read" | "more";
 
 /**
  * Phone shell (MOBILE_PLAN.md §3, Phone): one view at a time behind a
@@ -34,14 +55,18 @@ type PhoneView = "read" | "study" | "ask" | "more";
  * and hides on scroll-down (chrome-scroll.ts); the reader runs with
  * chrome="minimal" and insets its text by --chrome-top.
  *
- * Not implemented here (deferred, see MOBILE_PLAN.md §3/§5):
- * - The dictionary sheet's peek/half/full drag gesture — it's a plain
- *   slide-up sheet with a close button, no drag-to-resize.
- * - Back button closes the single most-recently-opened thing (dictionary
- *   sheet, book picker, or a non-Read tab via setView()), not a full
- *   nested history — see back-stack.service.ts's doc comment for why. If
- *   the dictionary sheet opens while already on a non-Read tab, back
- *   closes the sheet but a second press won't then return to Read.
+ * Study tools are one bottom sheet over the reader (MOBILE_READING_FIRST_PLAN.md
+ * Phase 3): RightPanel's tabs (Commentary, Notes, Cross-refs, Dictionary, Ask)
+ * at peek / half / full, dragged by the handle row only so the text inside
+ * can still scroll. Nothing else is docked, so the reader stays visible and
+ * scrollable above it. The sheet is always mounted — closing it only hides
+ * it — so an Ask answer keeps streaming and a note keeps its draft.
+ *
+ * Back / Escape steps the sheet down a level (full → half → closed) via a
+ * step-down closer (see back-stack.service.ts). The back button otherwise
+ * closes the single most-recently-opened thing, not a nested history: if
+ * the sheet is open and the book picker opens over it, back closes the
+ * picker and a second press leaves the sheet where it was.
  */
 @Component({
   selector: "app-phone-shell",
@@ -49,8 +74,6 @@ type PhoneView = "read" | "study" | "ask" | "more";
   imports: [
     BibleReaderComponent,
     RightPanelComponent,
-    AiChatComponent,
-    DictionaryPanelComponent,
     BookSidebarComponent,
     TranslationSheetComponent,
   ],
@@ -59,11 +82,12 @@ type PhoneView = "read" | "study" | "ask" | "more";
       class="phone-shell"
       [class.phone-shell--light]="prefs.readerTheme() === 'light'"
     >
-      <div class="views">
+      <div class="views" #views>
         <!-- Reading-first top bar (MOBILE_READING_FIRST_PLAN.md Phase 2): floats
              over the views so hiding it on scroll never reflows the text. The
              reader (and each other view) reserves --chrome-top for it. -->
         <div
+          #topbar
           class="phone-topbar"
           [class.hidden]="!barVisible()"
           [attr.inert]="barVisible() ? null : ''"
@@ -105,13 +129,11 @@ type PhoneView = "read" | "study" | "ask" | "more";
         <!-- Kept mounted (not @if) so switching tabs can't drop an
              in-progress note or interrupt an in-flight chat answer. -->
         <div class="view" [hidden]="activeView() !== 'read'">
-          <app-bible-reader chrome="minimal" (contentScroll)="onReaderScroll($event)" />
-        </div>
-        <div class="view padded" [hidden]="activeView() !== 'study'">
-          <app-right-panel />
-        </div>
-        <div class="view padded" [hidden]="activeView() !== 'ask'">
-          <app-ai-chat />
+          <app-bible-reader
+            chrome="minimal"
+            [bottomInset]="readerInset()"
+            (contentScroll)="onReaderScroll($event)"
+          />
         </div>
 
         <!-- Chapter buttons over the text; they fade while scrolling. Swipe
@@ -178,26 +200,34 @@ type PhoneView = "read" | "study" | "ask" | "more";
             </div>
           </div>
         }
-      </div>
 
-      <!-- Dictionary bottom sheet: opened by touch word lookup (§4.3/§4.5),
-           drag the handle to resize (peek/half/full), snapping on release. -->
-      @if (showDictSheet()) {
-        <div class="sheet-backdrop" (click)="closeDictSheet()"></div>
-        <div class="dict-sheet" [style.height]="sheetHeightFrac() * 100 + 'dvh'">
+        <!-- Study sheet (Phase 3): always mounted, hidden when closed. No
+             backdrop — the reader above it stays live. Only the handle row
+             drags; the tabs' content scrolls normally. -->
+        <div
+          class="study-sheet"
+          [class.closed]="sheetLevel() === null"
+          [class.dragging]="dragHeight() !== null"
+          [style.height.px]="sheetPx()"
+          [attr.inert]="sheetLevel() === null ? '' : null"
+          role="dialog"
+          aria-label="Study"
+        >
           <div
             class="sheet-handle-row"
-            (pointerdown)="onSheetHandlePointerDown($event)"
-            (pointermove)="onSheetHandlePointerMove($event)"
-            (pointerup)="onSheetHandlePointerUp($event)"
-            (pointercancel)="onSheetHandlePointerUp($event)"
+            (pointerdown)="onHandlePointerDown($event)"
+            (pointermove)="onHandlePointerMove($event)"
+            (pointerup)="onHandlePointerUp($event)"
+            (pointercancel)="onHandlePointerUp($event)"
           >
             <div class="sheet-handle"></div>
-            <button class="sheet-close" (click)="closeDictSheet()">✕</button>
+            <button class="sheet-close" (click)="closeSheet()" aria-label="Close study sheet">✕</button>
           </div>
-          <app-dictionary-panel />
+          <div class="sheet-body">
+            <app-right-panel [hostsDictionaryAndAsk]="true" />
+          </div>
         </div>
-      }
+      </div>
 
       <!-- Book/chapter picker -->
       @if (nav.showBookDrawer()) {
@@ -219,22 +249,22 @@ type PhoneView = "read" | "study" | "ask" | "more";
       <nav class="bottom-nav">
         <button
           class="nav-btn"
-          [class.active]="activeView() === 'read'"
-          (click)="setView('read')"
+          [class.active]="readActive()"
+          (click)="goRead()"
         >
           <svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.5 5.3 8.2 4.7 4 4.7v13c4.2 0 6.5.6 8 1.8 1.5-1.2 3.8-1.8 8-1.8v-13c-4.2 0-6.5.6-8 1.8z" /><path d="M12 6.5v13" /></svg><span class="nav-label">Read</span>
         </button>
         <button
           class="nav-btn"
-          [class.active]="activeView() === 'study'"
-          (click)="setView('study')"
+          [class.active]="studyActive()"
+          (click)="openStudy()"
         >
           <svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19l-4 1z" /><path d="M14.5 6.5l3 3" /></svg><span class="nav-label">Study</span>
         </button>
         <button
           class="nav-btn"
-          [class.active]="activeView() === 'ask'"
-          (click)="setView('ask')"
+          [class.active]="askActive()"
+          (click)="openAsk()"
         >
           <svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 01-11.6 7.1L4 20l1-4A8 8 0 1120 12z" /></svg><span class="nav-label">Ask</span>
         </button>
@@ -366,10 +396,6 @@ type PhoneView = "read" | "study" | "ask" | "more";
         overflow: hidden;
         display: flex;
         flex-direction: column;
-        /* Study/Ask/More aren't scroll-under views: they just sit below the bar. */
-        &.padded {
-          padding-top: var(--topbar-h);
-        }
       }
       .chapter-btn {
         position: absolute;
@@ -474,28 +500,53 @@ type PhoneView = "read" | "study" | "ask" | "more";
       .nav-label {
         font-size: var(--fs-2xs);
       }
-      .sheet-backdrop {
-        position: absolute;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.4);
-        z-index: 30;
-      }
-      .dict-sheet {
+      .study-sheet {
         position: absolute;
         left: 0;
         right: 0;
         bottom: 0;
-        min-height: 15vh;
-        min-height: 15dvh;
-        max-height: 95vh;
-        max-height: 95dvh;
-        background: #f5f2eb;
-        border-radius: 14px 14px 0 0;
-        z-index: 31;
+        z-index: 25;
         display: flex;
         flex-direction: column;
         overflow: hidden;
+        background: #f5f2eb;
+        border-radius: 14px 14px 0 0;
         box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
+        transition: height 0.2s ease;
+        animation: sheet-in 0.2s ease;
+        &.dragging {
+          transition: none;
+        }
+        &.closed {
+          display: none;
+        }
+      }
+      @keyframes sheet-in {
+        from {
+          transform: translateY(24px);
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .study-sheet {
+          transition: none;
+          animation: none;
+        }
+      }
+      .sheet-body {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      /* Tall enough that the close button sits in the handle row, not over the tab strip. */
+      .study-sheet .sheet-handle-row {
+        min-height: 40px;
+      }
+      .study-sheet .sheet-close {
+        top: 0;
+        height: 40px;
       }
       .sheet-handle-row {
         display: flex;
@@ -580,15 +631,75 @@ export class PhoneShellComponent implements OnDestroy {
   private readonly backStack = inject(BackStackService);
 
   readonly activeView = signal<PhoneView>("read");
-  readonly showDictSheet = signal(false);
 
-  /** Peek/half/full drag gesture (MOBILE_PLAN.md §3), as a fraction of viewport height. */
-  readonly sheetHeightFrac = signal(0.5);
-  private readonly SHEET_SNAPS = [0.25, 0.5, 0.9];
-  private readonly SHEET_MIN_FRAC = 0.18;
-  private sheetDragging = false;
-  private sheetDragStartY = 0;
-  private sheetDragStartFrac = 0.5;
+  // ── Study sheet (MOBILE_READING_FIRST_PLAN.md Phase 3) ────────────────────
+  /** null = closed (hidden but still mounted). */
+  readonly sheetLevel = signal<SheetLevel | null>(null);
+  /** Sheet height in px while the handle is being dragged; null at rest. */
+  readonly dragHeight = signal<number | null>(null);
+
+  private readonly rightPanel = viewChild(RightPanelComponent);
+  private readonly viewsEl = viewChild<ElementRef<HTMLElement>>("views");
+  private readonly topbarEl = viewChild<ElementRef<HTMLElement>>("topbar");
+  private readonly viewsHeight = signal(0);
+  private readonly topbarHeight = signal(0);
+  private readonly heights = computed(() => sheetHeights(this.viewsHeight(), this.topbarHeight()));
+
+  /** Rest height for the current level, or the finger's height mid-drag. */
+  readonly sheetPx = computed(() => {
+    const drag = this.dragHeight();
+    if (drag !== null) return drag;
+    const level = this.sheetLevel();
+    return level ? this.heights()[level] : 0;
+  });
+
+  /**
+   * How much of the reader the sheet covers at rest. A full sheet covers the
+   * whole reader anyway, so the reader keeps its half-height layout rather
+   * than collapsing to nothing underneath.
+   */
+  readonly readerInset = computed(() => {
+    const level = this.sheetLevel();
+    if (!level) return 0;
+    return this.heights()[level === "full" ? "half" : level];
+  });
+
+  readonly sheetTab = computed(() => this.rightPanel()?.activeTab() ?? null);
+  private readonly sheetOpen = computed(() => this.sheetLevel() !== null);
+  readonly readActive = computed(() => !this.sheetOpen() && this.activeView() === "read");
+  readonly studyActive = computed(() => this.sheetOpen() && this.sheetTab() !== "ask");
+  readonly askActive = computed(() => this.sheetOpen() && this.sheetTab() === "ask");
+  /** What the Study button returns to: the last tab that wasn't Ask. */
+  private lastStudyTab: RightTab = "commentary";
+
+  private drag: {
+    startY: number;
+    startHeight: number;
+    from: SheetLevel;
+    samples: SheetSample[];
+    moved: boolean;
+  } | null = null;
+
+  /** Size of the area the sheet slides within, so peek/half/full follow rotation. */
+  private readonly _measure = effect((onCleanup) => {
+    const views = this.viewsEl()?.nativeElement;
+    const topbar = this.topbarEl()?.nativeElement;
+    if (!views || !topbar) return;
+    const measure = () => {
+      this.viewsHeight.set(views.clientHeight);
+      this.topbarHeight.set(topbar.offsetHeight);
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(views);
+    ro.observe(topbar);
+    measure();
+    onCleanup(() => ro.disconnect());
+  });
+
+  private readonly _rememberStudyTab = effect(() => {
+    const tab = this.sheetTab();
+    if (tab && tab !== "ask") this.lastStudyTab = tab;
+  });
 
   readonly canGoPrev = computed(() => (this.nav.chapter() ?? 1) > 1);
   readonly canGoNext = computed(
@@ -627,7 +738,11 @@ export class PhoneShellComponent implements OnDestroy {
 
   /** The bar only hides over the passage itself: any other view or overlay keeps it. */
   readonly barVisible = computed(
-    () => !this.barScrolledAway() || this.activeView() !== "read" || this.overlayOpen(),
+    () =>
+      !this.barScrolledAway() ||
+      this.activeView() !== "read" ||
+      this.overlayOpen() ||
+      this.sheetLevel() === "full",
   );
 
   readonly showChapterButtons = computed(
@@ -636,7 +751,7 @@ export class PhoneShellComponent implements OnDestroy {
       !this.overlayOpen() &&
       !this.nav.showBookDrawer() &&
       !this.showTranslationSheet() &&
-      !this.showDictSheet() &&
+      (this.sheetLevel() === null || this.sheetLevel() === "peek") &&
       this.nav.location() !== null,
   );
 
@@ -677,94 +792,157 @@ export class PhoneShellComponent implements OnDestroy {
     this.backStack.close(this.closeTranslationsFn);
   }
 
-  private readonly closeDictSheetFn = () => this.closeDictSheet();
   private readonly closeToReadFn = () => this.setView("read");
 
-  // §4.5: cross-panel requests must switch views since only one is visible.
-  private readonly _wordLookupOpensSheet = effect(() => {
-    if (this.wordSelection.selection() && !this.showDictSheet()) {
-      this.showDictSheet.set(true);
-      this.sheetHeightFrac.set(0.5);
-      this.backStack.open(this.closeDictSheetFn);
+  /** Back / Escape: step the sheet down a level; `true` tells BackStackService it is still open. */
+  private readonly sheetBackFn = (): boolean => {
+    const level = this.sheetLevel();
+    if (level === null) return false;
+    const next = stepDown(level);
+    if (next === "closed") {
+      this.dismissSheet();
+      return false;
     }
+    this.sheetLevel.set(next);
+    return true;
+  };
+
+  // A verse action, the Ask nav button, a chat citation or "resume session"
+  // asks for a tab at some height; the tab itself is applied by RightPanel,
+  // which clears the request. This effect only has to open the sheet.
+  private readonly _tabRequestOpensSheet = effect(() => {
+    if (!this.nav.requestedRightTab()) return;
+    const level = this.nav.requestedSheetLevel();
+    untracked(() => this.openSheet(level));
   });
-  // A chat citation or the verse action bar's jump buttons request a tab;
-  // "ask" has its own top-level view here (unlike tablet, where it's a
-  // study-panel tab), so it doesn't switch to Study like the others.
-  private readonly _tabRequestSwitchesView = effect(() => {
-    const tab = this.nav.requestedRightTab();
-    if (!tab) return;
-    this.setView(tab === "ask" ? "ask" : "study");
+  // A touch word lookup: RightPanel switches to its Dictionary tab; we make
+  // sure the sheet is tall enough to read the definition.
+  private readonly _wordLookupOpensSheet = effect(() => {
+    if (!this.wordSelection.selection()) return;
+    untracked(() => {
+      const level = this.sheetLevel();
+      if (level === null || level === "peek") this.openSheet("half");
+    });
   });
+  // The overlays (search, compare, notes list, ...) replace the reader's
+  // content, so the sheet would only sit awkwardly on top of them.
   private readonly _overlaySwitchesToRead = effect(() => {
-    if (
-      this.nav.showSearch() ||
-      this.nav.showCompare() ||
-      this.nav.showNotesList() ||
-      this.nav.showBooks() ||
-      this.nav.showSessions() ||
-      this.nav.showProgress()
-    ) {
-      this.setView("read");
+    if (this.overlayOpen()) {
+      untracked(() => {
+        this.dismissSheet();
+        this.setView("read");
+      });
     }
   });
 
+  /** Opens the sheet at `level`, or moves an open one there. */
+  openSheet(level: SheetLevel): void {
+    this.dragHeight.set(null);
+    // Leaving More for the sheet: don't go through setView(), whose back-stack
+    // close would race the open() below (see BackStackService).
+    if (this.activeView() !== "read") this.activeView.set("read");
+    const wasOpen = this.sheetLevel() !== null;
+    this.sheetLevel.set(level);
+    if (!wasOpen) this.backStack.open(this.sheetBackFn);
+  }
+
+  /** Hides the sheet without touching browser history (for callers that already handled it). */
+  private dismissSheet(): void {
+    if (this.sheetLevel() === null) return;
+    // Closing the dictionary tab ends that lookup, as closing the old dictionary sheet did.
+    if (this.sheetTab() === "dictionary") this.wordSelection.clear();
+    this.sheetLevel.set(null);
+    this.dragHeight.set(null);
+    this.drag = null;
+  }
+
+  closeSheet(): void {
+    if (this.sheetLevel() === null) return;
+    this.dismissSheet();
+    this.backStack.close(this.sheetBackFn);
+  }
+
+  /** Read: close the sheet and leave More. */
+  goRead(): void {
+    this.closeSheet();
+    this.setView("read");
+  }
+
+  /** Study: half height on the last reference tab (not Ask), unless one is already showing. */
+  openStudy(): void {
+    const level = this.sheetLevel();
+    if (level !== null && this.sheetTab() !== "ask") {
+      if (level === "peek") this.sheetLevel.set("half");
+      return;
+    }
+    this.nav.requestRightTab(this.lastStudyTab, "half");
+  }
+
+  /** Ask: full height on the Ask tab. */
+  openAsk(): void {
+    this.nav.requestRightTab("ask", "full");
+  }
+
   /**
-   * Switches the visible view, registering with the back button only when
-   * crossing the Read/non-Read boundary — switching e.g. Study -> Ask
-   * doesn't touch it, so the existing "back returns to Read" registration
-   * survives. BackStackService tracks a single most-recent entry (see its
-   * own doc comment), so this and the dictionary sheet/overlays share it;
-   * back always closes whatever opened last, not a full nested history.
+   * Switches between Read and More, registering with the back button only
+   * when crossing that boundary. BackStackService tracks a single
+   * most-recent entry (see its own doc comment), so this, the study sheet and
+   * the overlays share it; back always closes whatever opened last.
    */
   setView(view: PhoneView): void {
     if (view === this.activeView()) return;
     if (view === "read") {
       this.backStack.close(this.closeToReadFn);
-    } else if (this.activeView() === "read") {
+    } else {
+      // More is a full view: the sheet makes way for it. open() below takes
+      // over the sheet's history entry in place.
+      this.dismissSheet();
       this.backStack.open(this.closeToReadFn);
     }
     this.activeView.set(view);
   }
 
-  closeDictSheet(): void {
-    if (!this.showDictSheet()) return;
-    this.showDictSheet.set(false);
-    this.backStack.close(this.closeDictSheetFn);
-    // _wordLookupOpensSheet reads both this signal and the word selection,
-    // so it re-runs the instant showDictSheet flips to false — without
-    // clearing the selection too, the still-truthy selection would make it
-    // reopen the sheet immediately, making it look impossible to close.
-    this.wordSelection.clear();
-  }
-
-  onSheetHandlePointerDown(e: PointerEvent): void {
-    this.sheetDragging = true;
-    this.sheetDragStartY = e.clientY;
-    this.sheetDragStartFrac = this.sheetHeightFrac();
+  // ── Handle drag: peek / half / full, snapping on release ─────────────────
+  onHandlePointerDown(e: PointerEvent): void {
+    const level = this.sheetLevel();
+    // The close button lives in the handle row; let its click through.
+    if (level === null || (e.target as HTMLElement).closest("button")) return;
+    const startHeight = this.heights()[level];
+    this.drag = {
+      startY: e.clientY,
+      startHeight,
+      from: level,
+      samples: [{ t: e.timeStamp, height: startHeight }],
+      moved: false,
+    };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    e.preventDefault();
   }
 
-  onSheetHandlePointerMove(e: PointerEvent): void {
-    if (!this.sheetDragging) return;
-    const dy = e.clientY - this.sheetDragStartY;
-    const deltaFrac = dy / window.innerHeight;
-    const next = this.sheetDragStartFrac - deltaFrac;
-    this.sheetHeightFrac.set(Math.max(0.15, Math.min(0.95, next)));
+  onHandlePointerMove(e: PointerEvent): void {
+    const d = this.drag;
+    if (!d) return;
+    const dy = d.startY - e.clientY;
+    if (!d.moved && Math.abs(dy) < 4) return; // still a tap
+    d.moved = true;
+    const height = clampSheetHeight(d.startHeight + dy, this.heights());
+    this.dragHeight.set(height);
+    d.samples.push({ t: e.timeStamp, height });
+    if (d.samples.length > 12) d.samples.shift();
   }
 
-  onSheetHandlePointerUp(_e: PointerEvent): void {
-    if (!this.sheetDragging) return;
-    this.sheetDragging = false;
-    const current = this.sheetHeightFrac();
-    if (current < this.SHEET_MIN_FRAC) {
-      this.closeDictSheet();
+  onHandlePointerUp(_e: PointerEvent): void {
+    const d = this.drag;
+    if (!d) return;
+    this.drag = null;
+    if (!d.moved) {
+      // A tap on the handle steps up a level (full steps back to half).
+      this.sheetLevel.set(stepOnTap(d.from));
       return;
     }
-    const nearest = this.SHEET_SNAPS.reduce((a, b) =>
-      Math.abs(b - current) < Math.abs(a - current) ? b : a,
-    );
-    this.sheetHeightFrac.set(nearest);
+    const height = this.dragHeight() ?? d.startHeight;
+    const next = resolveRelease(height, releaseVelocity(d.samples), d.from, this.heights());
+    this.dragHeight.set(null);
+    if (next === "closed") this.closeSheet();
+    else this.sheetLevel.set(next);
   }
 }
