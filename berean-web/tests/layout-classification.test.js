@@ -1,6 +1,6 @@
 // Run with: npm run test:unit (bundles layout-classification.ts with esbuild, then runs these assertions with node).
 const assert = require('node:assert');
-const { classifyLayout, pickShell } = require('../.tmp/layout-classification.bundle.js');
+const { classifyLayout, pickShell, dockSheet } = require('../.tmp/layout-classification.bundle.js');
 
 // Measured devices (MOBILE_PLAN.md §1)
 assert.equal(classifyLayout(411, 789), 'phone');   // phone portrait
@@ -22,13 +22,16 @@ assert.equal(classifyLayout(1400, 300), 'desktop');
 assert.equal(classifyLayout(700, 700), 'tablet');
 console.log('edge cases ok');
 
-// Shell picking (MOBILE_READING_FIRST_PLAN.md Phase 1)
-assert.equal(pickShell('desktop', 'landscape', false), 'desktop');
-assert.equal(pickShell('desktop', 'landscape', true), 'desktop');   // pref never affects desktop
-assert.equal(pickShell('phone', 'portrait', false), 'phone');
-assert.equal(pickShell('phone', 'landscape', true), 'phone');       // pref never affects phone
-assert.equal(pickShell('tablet', 'portrait', false), 'phone');
-assert.equal(pickShell('tablet', 'portrait', true), 'phone');       // split is landscape-only
-assert.equal(pickShell('tablet', 'landscape', false), 'phone');
-assert.equal(pickShell('tablet', 'landscape', true), 'tablet');
+// Shell picking (MOBILE_READING_FIRST_PLAN.md Phases 1 and 4): one mobile shell for every non-desktop viewport
+assert.equal(pickShell('desktop'), 'desktop');
+assert.equal(pickShell('phone'), 'phone');
+assert.equal(pickShell('tablet'), 'phone');
 console.log('pickShell ok');
+
+// Docked study column (Phase 4): landscape tablet with the opt-in, nothing else
+assert.equal(dockSheet('tablet', 'landscape', true), true);
+assert.equal(dockSheet('tablet', 'landscape', false), false);  // opt-in only
+assert.equal(dockSheet('tablet', 'portrait', true), false);    // rotating collapses it to a bottom sheet
+assert.equal(dockSheet('phone', 'landscape', true), false);    // pref never affects phone
+assert.equal(dockSheet('desktop', 'landscape', true), false);  // nor desktop
+console.log('dockSheet ok');

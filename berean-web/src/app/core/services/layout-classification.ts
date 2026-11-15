@@ -17,21 +17,27 @@ export function classifyLayout(width: number, height: number): Layout {
   return shortSide < PHONE_MAX_SHORT_SIDE ? "phone" : "tablet";
 }
 
-export type ShellKind = "desktop" | "tablet" | "phone";
+export type ShellKind = "desktop" | "phone";
 
 /**
- * Which shell to render (MOBILE_READING_FIRST_PLAN.md Phase 1). Tablets get
- * the phone shell, except in landscape when the user has opted into the
- * split view (`splitViewOnTablet`), which keeps the old tablet shell.
+ * Which shell to render. Desktop gets the desktop shell; everything else —
+ * phones and tablets in either orientation — gets the one mobile shell
+ * (PhoneShellComponent; MOBILE_READING_FIRST_PLAN.md Phases 1 and 4).
  */
-export function pickShell(
+export function pickShell(layout: Layout): ShellKind {
+  return layout === "desktop" ? "desktop" : "phone";
+}
+
+/**
+ * Whether the mobile shell shows the study sheet as a right-hand column
+ * instead of a bottom sheet (MOBILE_READING_FIRST_PLAN.md Phase 4): only on a
+ * landscape tablet whose user opted in (`splitViewOnTablet`). Rotating to
+ * portrait turns it back into a bottom sheet at the same tab.
+ */
+export function dockSheet(
   layout: Layout,
   orientation: "portrait" | "landscape",
   splitViewOnTablet: boolean,
-): ShellKind {
-  if (layout === "desktop") return "desktop";
-  if (layout === "tablet" && orientation === "landscape" && splitViewOnTablet) {
-    return "tablet";
-  }
-  return "phone";
+): boolean {
+  return layout === "tablet" && orientation === "landscape" && splitViewOnTablet;
 }

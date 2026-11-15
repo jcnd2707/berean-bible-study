@@ -37,18 +37,25 @@ import {
   stepDown,
   stepOnTap,
 } from "../../core/services/sheet-snap";
+import { dockSheet } from "../../core/services/layout-classification";
+import {
+  DockOrientation,
+  DEFAULT_DOCK_SHARE,
+  clampShare,
+  dockShareKey,
+  dragShare,
+  parseShare,
+} from "../../core/services/dock-share";
 import { TranslationSheetComponent } from "./translation-sheet.component";
 
 type PhoneView = "read" | "more";
 
 /**
- * Phone shell (MOBILE_PLAN.md §3, Phone): one view at a time behind a
+ * Mobile shell (MOBILE_PLAN.md §3, Phone): one view at a time behind a
  * bottom nav, since there's no room to show the reader alongside anything
- * else at 411px wide. Mostly reuses what the tablet shell (phase 2)
- * already built — same BibleReader/RightPanel/AiChat/BookSidebar
- * components, just one visible at a time instead of two side by side.
- * Picked by AppComponent via pickShell(): phones, and tablets unless the
- * landscape split-view preference is on (MOBILE_READING_FIRST_PLAN.md Phase 1).
+ * else at 411px wide. Picked by AppComponent via pickShell() for phones and
+ * tablets alike; only desktop gets its own shell
+ * (MOBILE_READING_FIRST_PLAN.md Phases 1 and 4).
  *
  * The top bar is the reading-first one (MOBILE_READING_FIRST_PLAN.md Phase 2):
  * menu, reference chip, translation chip, overflow. It floats over the views
@@ -61,6 +68,13 @@ type PhoneView = "read" | "more";
  * can still scroll. Nothing else is docked, so the reader stays visible and
  * scrollable above it. The sheet is always mounted — closing it only hides
  * it — so an Ask answer keeps streaming and a note keeps its draft.
+ *
+ * Dock mode (MOBILE_READING_FIRST_PLAN.md Phase 4): on a landscape tablet whose
+ * user turned on "Dock study panel" (splitViewOnTablet), the same sheet renders
+ * as a right-hand column beside the reader instead of over it: same component,
+ * same tab, same state, different placement. The column's left edge drags to
+ * resize and the share is remembered (dock-share.ts); rotating to portrait
+ * drops it back into a bottom sheet at whatever level it was left at.
  *
  * Back / Escape steps the sheet down a level (full → half → closed) via a
  * step-down closer (see back-stack.service.ts). The back button otherwise
@@ -82,7 +96,8 @@ type PhoneView = "read" | "more";
       class="phone-shell"
       [class.phone-shell--light]="prefs.readerTheme() === 'light'"
     >
-      <div class="views" #views>
+      <div class="views" #views [class.docked]="docked()">
+       <div class="main">
         <!-- Reading-first top bar (MOBILE_READING_FIRST_PLAN.md Phase 2): floats
              over the views so hiding it on scroll never reflows the text. The
              reader (and each other view) reserves --chrome-top for it. -->
@@ -190,6 +205,15 @@ type PhoneView = "read" | "more";
                 👤 Switch person ({{ p.name }})
               </button>
             }
+            @if (layout.layout() === "tablet") {
+              <button
+                class="more-item"
+                [attr.aria-pressed]="prefs.splitViewOnTablet()"
+                (click)="toggleDock()"
+              >
+                ◫ Dock study panel in landscape: {{ prefs.splitViewOnTablet() ? "On" : "Off" }}
+              </button>
+            }
             <div class="more-row">
               <button (click)="prefs.decreaseFontSize()">A−</button>
               <span>{{ prefs.fontSize() }}px</span>
@@ -200,15 +224,38 @@ type PhoneView = "read" | "more";
             </div>
           </div>
         }
+       </div>
+
+        <!-- Dock mode: the column's resize edge, between the reader and the sheet. -->
+        @if (docked() && sheetLevel() !== null) {
+          <div
+            class="dock-handle"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize study panel"
+            tabindex="0"
+            [class.dragging]="dockDragging()"
+            (pointerdown)="onDockPointerDown($event)"
+            (pointermove)="onDockPointerMove($event)"
+            (pointerup)="onDockPointerUp()"
+            (pointercancel)="onDockPointerUp()"
+            (keydown)="onDockKeydown($event)"
+          >
+            <div class="dock-grip"></div>
+          </div>
+        }
 
         <!-- Study sheet (Phase 3): always mounted, hidden when closed. No
-             backdrop — the reader above it stays live. Only the handle row
-             drags; the tabs' content scrolls normally. -->
+             backdrop, so the reader above it stays live. Only the handle row
+             drags; the tabs' content scrolls normally. Docked (Phase 4) it is
+             a column instead, and the handle row is just a title bar. -->
         <div
           class="study-sheet"
           [class.closed]="sheetLevel() === null"
           [class.dragging]="dragHeight() !== null"
-          [style.height.px]="sheetPx()"
+          [class.docked]="docked()"
+          [style.height.px]="docked() ? null : sheetPx()"
+          [style.width.%]="docked() ? dockShare() * 100 : null"
           [attr.inert]="sheetLevel() === null ? '' : null"
           role="dialog"
           aria-label="Study"
@@ -220,7 +267,18 @@ type PhoneView = "read" | "more";
             (pointerup)="onHandlePointerUp($event)"
             (pointercancel)="onHandlePointerUp($event)"
           >
-            <div class="sheet-handle"></div>
+            @if (canDock()) {
+              <button
+                class="sheet-dock"
+                (click)="toggleDock()"
+                [attr.aria-pressed]="docked()"
+              >
+                {{ docked() ? "Undock" : "Dock" }}
+              </button>
+            }
+            @if (!docked()) {
+              <div class="sheet-handle"></div>
+            }
             <button class="sheet-close" (click)="closeSheet()" aria-label="Close study sheet">✕</button>
           </div>
           <div class="sheet-body">
@@ -386,10 +444,20 @@ type PhoneView = "read" | "more";
         flex: 1;
         overflow: hidden;
         display: flex;
-        flex-direction: column;
+        flex-direction: row;
         position: relative;
         /* The reader insets its content by this so text starts below the bar. */
         --chrome-top: var(--topbar-h);
+      }
+      /* The reader side: top bar, views and chapter buttons. In dock mode the
+         study column sits beside it, so these never stretch under the column. */
+      .main {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        position: relative;
       }
       .view {
         flex: 1;
@@ -575,6 +643,65 @@ type PhoneView = "read" | "more";
         color: #a09890;
         cursor: pointer;
       }
+      /* Dock mode (Phase 4): the sheet is a column, not an overlay. */
+      .study-sheet.docked {
+        position: relative;
+        flex: none;
+        height: auto;
+        min-width: 280px;
+        max-width: calc(100% - 280px);
+        border-radius: 0;
+        box-shadow: none;
+        animation: none;
+        transition: none;
+      }
+      .docked .sheet-handle-row {
+        cursor: default;
+        justify-content: flex-start;
+        padding-left: 12px;
+      }
+      .sheet-dock {
+        min-height: 32px;
+        padding: 0 12px;
+        background: rgba(0, 0, 0, 0.05);
+        border: 0.5px solid #ddd8ce;
+        border-radius: 999px;
+        color: #5c5650;
+        font-family: inherit;
+        font-size: var(--fs-sm);
+        font-weight: 600;
+        cursor: pointer;
+        &[aria-pressed="true"] {
+          color: #c8922a;
+          border-color: #c8922a;
+        }
+      }
+      .study-sheet:not(.docked) .sheet-dock {
+        position: absolute;
+        left: 8px;
+      }
+      .dock-handle {
+        flex: none;
+        width: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--chrome-bg);
+        border-left: 1px solid var(--chrome-border);
+        cursor: col-resize;
+        touch-action: none;
+        &:focus-visible {
+          outline: 2px solid #c8922a;
+          outline-offset: -2px;
+        }
+      }
+      .dock-grip {
+        width: 3px;
+        height: 40px;
+        border-radius: 2px;
+        background: var(--chrome-muted);
+        opacity: 0.6;
+      }
       .picker-sheet {
         position: absolute;
         inset: 0;
@@ -660,9 +787,23 @@ export class PhoneShellComponent implements OnDestroy {
    */
   readonly readerInset = computed(() => {
     const level = this.sheetLevel();
-    if (!level) return 0;
+    if (!level || this.docked()) return 0; // a docked column sits beside the reader, not over it
     return this.heights()[level === "full" ? "half" : level];
   });
+
+  // ── Dock mode (MOBILE_READING_FIRST_PLAN.md Phase 4) ──────────────────────
+  /** Landscape tablet with "Dock study panel" on: the sheet is a right-hand column. */
+  readonly docked = computed(() =>
+    dockSheet(this.layout.layout(), this.layout.orientation(), this.prefs.splitViewOnTablet()),
+  );
+  /** The Dock button in the sheet's handle row shows wherever docking could apply. */
+  readonly canDock = computed(
+    () => this.layout.layout() === "tablet" && this.layout.orientation() === "landscape",
+  );
+  /** Fraction of the shell the column takes; remembered per orientation. */
+  readonly dockShare = signal(this.loadDockShare("landscape"));
+  readonly dockDragging = signal(false);
+  private dockDrag: { startX: number; startShare: number } | null = null;
 
   readonly sheetTab = computed(() => this.rightPanel()?.activeTab() ?? null);
   private readonly sheetOpen = computed(() => this.sheetLevel() !== null);
@@ -742,7 +883,7 @@ export class PhoneShellComponent implements OnDestroy {
       !this.barScrolledAway() ||
       this.activeView() !== "read" ||
       this.overlayOpen() ||
-      this.sheetLevel() === "full",
+      (this.sheetLevel() === "full" && !this.docked()),
   );
 
   readonly showChapterButtons = computed(
@@ -751,7 +892,7 @@ export class PhoneShellComponent implements OnDestroy {
       !this.overlayOpen() &&
       !this.nav.showBookDrawer() &&
       !this.showTranslationSheet() &&
-      (this.sheetLevel() === null || this.sheetLevel() === "peek") &&
+      (this.docked() || this.sheetLevel() === null || this.sheetLevel() === "peek") &&
       this.nav.location() !== null,
   );
 
@@ -798,7 +939,8 @@ export class PhoneShellComponent implements OnDestroy {
   private readonly sheetBackFn = (): boolean => {
     const level = this.sheetLevel();
     if (level === null) return false;
-    const next = stepDown(level);
+    // A docked column has no heights to step through: back closes it.
+    const next = this.docked() ? "closed" : stepDown(level);
     if (next === "closed") {
       this.dismissSheet();
       return false;
@@ -902,11 +1044,64 @@ export class PhoneShellComponent implements OnDestroy {
     this.activeView.set(view);
   }
 
+  /** Flips the dock preference; turning it on also shows the study column so the change is visible. */
+  toggleDock(): void {
+    this.prefs.setSplitViewOnTablet(!this.prefs.splitViewOnTablet());
+    if (this.docked() && this.sheetLevel() === null) this.openStudy();
+  }
+
+  // ── Dock column resize: drag the left edge, arrow keys when focused ──────
+  onDockPointerDown(e: PointerEvent): void {
+    this.dockDrag = { startX: e.clientX, startShare: this.dockShare() };
+    this.dockDragging.set(true);
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    e.preventDefault();
+  }
+
+  onDockPointerMove(e: PointerEvent): void {
+    const d = this.dockDrag;
+    if (!d) return;
+    const total = this.viewsEl()?.nativeElement.clientWidth ?? 0;
+    this.dockShare.set(dragShare(d.startShare, e.clientX - d.startX, total));
+  }
+
+  onDockPointerUp(): void {
+    if (!this.dockDrag) return;
+    this.dockDrag = null;
+    this.dockDragging.set(false);
+    this.saveDockShare("landscape", this.dockShare());
+  }
+
+  onDockKeydown(e: KeyboardEvent): void {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const total = this.viewsEl()?.nativeElement.clientWidth ?? 0;
+    // Left grows the column, like dragging its edge left.
+    const step = e.key === "ArrowLeft" ? -0.05 : 0.05;
+    this.dockShare.set(dragShare(this.dockShare(), step * total, total));
+    this.saveDockShare("landscape", this.dockShare());
+    e.preventDefault();
+  }
+
+  private loadDockShare(o: DockOrientation): number {
+    try {
+      return parseShare(localStorage.getItem(dockShareKey(o)), o);
+    } catch {
+      return DEFAULT_DOCK_SHARE[o];
+    }
+  }
+
+  private saveDockShare(o: DockOrientation, share: number): void {
+    try {
+      localStorage.setItem(dockShareKey(o), String(clampShare(share)));
+    } catch {}
+  }
+
   // ── Handle drag: peek / half / full, snapping on release ─────────────────
   onHandlePointerDown(e: PointerEvent): void {
     const level = this.sheetLevel();
-    // The close button lives in the handle row; let its click through.
-    if (level === null || (e.target as HTMLElement).closest("button")) return;
+    // The close button lives in the handle row; let its click through. A docked
+    // column resizes from its own edge instead (onDockPointerDown).
+    if (level === null || this.docked() || (e.target as HTMLElement).closest("button")) return;
     const startHeight = this.heights()[level];
     this.drag = {
       startY: e.clientY,
