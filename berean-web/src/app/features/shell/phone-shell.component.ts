@@ -19,7 +19,8 @@ type PhoneView = "read" | "study" | "ask" | "more";
  * else at 411px wide. Mostly reuses what the tablet shell (phase 2)
  * already built — same BibleReader/RightPanel/AiChat/BookSidebar
  * components, just one visible at a time instead of two side by side.
- * Picked by AppComponent when `LayoutService.layout() === 'phone'`.
+ * Picked by AppComponent via pickShell(): phones, and tablets unless the
+ * landscape split-view preference is on (MOBILE_READING_FIRST_PLAN.md Phase 1).
  *
  * Not implemented here (deferred, see MOBILE_PLAN.md §3/§5):
  * - The dictionary sheet's peek/half/full drag gesture — it's a plain

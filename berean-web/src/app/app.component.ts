@@ -1,4 +1,6 @@
-import { Component, inject, signal } from "@angular/core";
+import { Component, computed, inject, signal } from "@angular/core";
+import { pickShell } from "./core/services/layout-classification";
+import { PreferencesService } from "./core/services/preferences.service";
 import { DesktopShellComponent } from "./features/shell/desktop-shell.component";
 import { TabletShellComponent } from "./features/shell/tablet-shell.component";
 import { PhoneShellComponent } from "./features/shell/phone-shell.component";
@@ -10,7 +12,7 @@ import { ProfileService } from "./core/services/profile.service";
 import { ProfilePickerComponent } from "./features/profiles/profile-picker.component";
 import { NavigationStateService } from "./core/services/navigation-state.service";
 
-/** Picks the shell for the current viewport (MOBILE_PLAN.md §2/§6), behind the profile picker (D1). */
+/** Picks the shell for the current viewport (pickShell; MOBILE_READING_FIRST_PLAN.md Phase 1), behind the profile picker (D1). */
 @Component({
   selector: "app-root",
   standalone: true,
@@ -21,7 +23,7 @@ import { NavigationStateService } from "./core/services/navigation-state.service
     } @else if (!profiles.current()) {
       <app-profile-picker />
     } @else {
-      @switch (layout.layout()) {
+      @switch (shell()) {
         @case ("tablet") {
           <app-tablet-shell />
         }
@@ -46,7 +48,15 @@ export class AppComponent {
   readonly layout = inject(LayoutService);
   readonly profiles = inject(ProfileService);
   readonly nav = inject(NavigationStateService);
+  readonly prefs = inject(PreferencesService);
   readonly profileReady = signal(false);
+  readonly shell = computed(() =>
+    pickShell(
+      this.layout.layout(),
+      this.layout.orientation(),
+      this.prefs.splitViewOnTablet(),
+    ),
+  );
 
   constructor() {
     this.profiles.ready.then(() => this.profileReady.set(true));

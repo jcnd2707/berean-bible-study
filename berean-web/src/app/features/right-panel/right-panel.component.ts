@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal } from "@angular/core";
+import { Component, Input, effect, inject, signal } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { CommentaryComponent } from "../commentary/commentary.component";
 import { NotesComponent } from "../notes/notes.component";
@@ -10,7 +10,6 @@ import {
   RightTab,
 } from "../../core/services/navigation-state.service";
 import { WordSelectionService } from "../../core/services/word-selection.service";
-import { LayoutService } from "../../core/services/layout.service";
 
 @Component({
   selector: "app-right-panel",
@@ -48,12 +47,13 @@ import { LayoutService } from "../../core/services/layout.service";
           Cross-refs
         </button>
         <!--
-          Desktop already shows the dictionary and chat as their own
-          always-visible panels elsewhere, so they'd be redundant tabs
-          here. Tablet/phone have no other home for them, so this panel
-          becomes their tabbed "study panel" (MOBILE_PLAN.md §3/§5).
+          Desktop and the phone shell already show the dictionary and chat
+          themselves (always-visible panel / sheet / Ask view), so they'd be
+          redundant tabs here — and a second AiChatComponent would open a
+          second SignalR subscription. Only the tablet split shell has no
+          other home for them, so it opts in with [hostsDictionaryAndAsk].
         -->
-        @if (layout.layout() === "tablet") {
+        @if (hostsDictionaryAndAsk) {
           <button
             class="panel-tab"
             [class.active]="activeTab() === 'dictionary'"
@@ -80,7 +80,7 @@ import { LayoutService } from "../../core/services/layout.service";
         <app-commentary [hidden]="activeTab() !== 'commentary'" />
         <app-notes [hidden]="activeTab() !== 'notes'" />
         <app-cross-references [hidden]="activeTab() !== 'xrefs'" />
-        @if (layout.layout() === "tablet") {
+        @if (hostsDictionaryAndAsk) {
           <app-dictionary-panel [hidden]="activeTab() !== 'dictionary'" />
           <app-ai-chat [hidden]="activeTab() !== 'ask'" />
         }
@@ -160,7 +160,9 @@ import { LayoutService } from "../../core/services/layout.service";
 export class RightPanelComponent {
   private readonly nav = inject(NavigationStateService);
   private readonly wordSelection = inject(WordSelectionService);
-  readonly layout = inject(LayoutService);
+
+  /** True only in the tablet split shell: adds Dictionary and Ask as tabs. */
+  @Input() hostsDictionaryAndAsk = false;
 
   readonly activeTab = signal<RightTab>("commentary");
 
@@ -172,14 +174,13 @@ export class RightPanelComponent {
     this.nav.clearRequestedRightTab();
   });
 
-  // MOBILE_PLAN.md §4.5: looking up a word should switch to the Dictionary
-  // tab where there's no separate always-visible dictionary panel to show
-  // it in. Phone has no Dictionary tab (PhoneShellComponent opens its own
-  // sheet instead), so this is tablet-only.
+  // Looking up a word should switch to the Dictionary tab where there's no
+  // separate dictionary panel to show it in. Only applies when this panel
+  // hosts the tab (tablet split shell); the phone shell opens its own sheet.
   private readonly _wordLookupSwitch = effect(() => {
     const selection = this.wordSelection.selection();
     if (!selection) return;
-    if (this.layout.layout() !== "tablet") return;
+    if (!this.hostsDictionaryAndAsk) return;
     this.activeTab.set("dictionary");
   });
 }

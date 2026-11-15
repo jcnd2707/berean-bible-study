@@ -16,3 +16,22 @@ export function classifyLayout(width: number, height: number): Layout {
   const shortSide = Math.min(width, height);
   return shortSide < PHONE_MAX_SHORT_SIDE ? "phone" : "tablet";
 }
+
+export type ShellKind = "desktop" | "tablet" | "phone";
+
+/**
+ * Which shell to render (MOBILE_READING_FIRST_PLAN.md Phase 1). Tablets get
+ * the phone shell, except in landscape when the user has opted into the
+ * split view (`splitViewOnTablet`), which keeps the old tablet shell.
+ */
+export function pickShell(
+  layout: Layout,
+  orientation: "portrait" | "landscape",
+  splitViewOnTablet: boolean,
+): ShellKind {
+  if (layout === "desktop") return "desktop";
+  if (layout === "tablet" && orientation === "landscape" && splitViewOnTablet) {
+    return "tablet";
+  }
+  return "phone";
+}

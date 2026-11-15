@@ -57,7 +57,7 @@ import { LayoutService, Orientation } from "../../core/services/layout.service";
           [class.collapsed]="collapsed()"
           [style.flexBasis.%]="collapsed() ? null : studyShare() * 100"
         >
-          <app-right-panel />
+          <app-right-panel [hostsDictionaryAndAsk]="true" />
         </aside>
       </div>
 

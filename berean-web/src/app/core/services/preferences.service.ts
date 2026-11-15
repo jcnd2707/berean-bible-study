@@ -6,9 +6,17 @@ export type ReaderTheme = "light" | "dark";
 export class PreferencesService {
   private readonly FONT_KEY = "berean_fontSize";
   private readonly THEME_KEY = "berean_readerTheme";
+  private readonly SPLIT_KEY = "berean_splitViewOnTablet";
 
   readonly fontSize = signal<number>(this.loadFont());
   readonly readerTheme = signal<ReaderTheme>(this.loadTheme());
+  /** Opt-in side-by-side reader + study panel on a landscape tablet (default off). */
+  readonly splitViewOnTablet = signal<boolean>(this.loadSplit());
+
+  setSplitViewOnTablet(on: boolean): void {
+    this.splitViewOnTablet.set(on);
+    this.save(this.SPLIT_KEY, on ? "1" : "0");
+  }
 
   increaseFontSize(): void {
     const next = Math.min(this.fontSize() + 1, 22);
@@ -41,6 +49,14 @@ export class PreferencesService {
       return isNaN(n) ? 13 : Math.max(11, Math.min(22, n));
     } catch {
       return 13;
+    }
+  }
+
+  private loadSplit(): boolean {
+    try {
+      return localStorage.getItem(this.SPLIT_KEY) === "1";
+    } catch {
+      return false;
     }
   }
 
