@@ -114,6 +114,14 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
    *  Perspective/Model into this sheet instead of cramming them into the row. */
   readonly showSettingsSheet = signal(false);
 
+  /** Name of the model answering this chat, for the header chip: the provider suffix
+   *  ("opus (Claude Code)" → "opus") is dropped to keep the chip short. */
+  readonly selectedModelLabel = computed(() => {
+    const id = this.modelService.selectedModelId();
+    const name = this.modelService.models().find((m) => m.id === id)?.name ?? "";
+    return name.replace(/\s*\([^)]*\)\s*$/, "");
+  });
+
   @ViewChild("msgList") msgListRef!: ElementRef<HTMLElement>;
 
   readonly messages = signal<ChatMessage[]>([]);
