@@ -45,6 +45,13 @@ export class KeyboardShortcutsService implements OnDestroy {
       return;
     }
 
+    // Alt+Backspace — back to the place you jumped from
+    if (e.altKey && e.key === "Backspace") {
+      e.preventDefault();
+      this.nav.goBack();
+      return;
+    }
+
     // Alt+← / Alt+→ — prev/next chapter
     if (e.altKey && e.key === "ArrowLeft") {
       e.preventDefault();

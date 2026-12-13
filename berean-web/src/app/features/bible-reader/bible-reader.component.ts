@@ -6,6 +6,7 @@ import {
   signal,
   computed,
   effect,
+  untracked,
   ElementRef,
   HostBinding,
   Input,
@@ -154,11 +155,13 @@ export class BibleReaderComponent implements OnInit, OnDestroy {
       top: el.scrollTop,
       maxTop: el.scrollHeight - el.clientHeight,
     });
+    this.trackTopVerse(el);
   }
 
   readonly tabs = this.translations.modules;
   readonly passage = signal<ChapterResponse | null>(null);
-  readonly activeVerse = signal<number | null>(null);
+  // The selected verse is wherever navigation says it is, however it got there.
+  readonly activeVerse = computed(() => this.navState.verse());
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
 
@@ -187,6 +190,53 @@ export class BibleReaderComponent implements OnInit, OnDestroy {
   });
   readonly markingRead = signal(false);
   readonly readError = signal<string | null>(null);
+
+  /** True while an overlay has taken the passage's place (see the template). */
+  private readonly passageCovered = computed(
+    () =>
+      this.searchOpen() ||
+      this.compareOpen() ||
+      this.navState.showNotesList() ||
+      this.navState.showBooks() ||
+      this.navState.showSessions() ||
+      this.navState.showProgress(),
+  );
+
+  /** Scrolls to the verse a jump asked for, once its chapter is loaded and on screen. */
+  private readonly _scrollToTarget = effect(() => {
+    const target = this.navState.scrollTarget();
+    const passage = this.passage();
+    if (!target || !passage || this.loading() || this.passageCovered()) return;
+    if (
+      passage.chapter !== target.chapter ||
+      passage.moduleId !== this.navState.moduleId() ||
+      this.chapterBook()?.abbreviation !== target.book ||
+      passage.verses[0]?.book !== this.chapterBook()?.number
+    ) {
+      return;
+    }
+    untracked(() => this.navState.clearScrollTarget());
+    requestAnimationFrame(() =>
+      this.host.nativeElement
+        .querySelector(`.v-row[data-verse="${target.verse}"]`)
+        ?.scrollIntoView({ block: target.align }),
+    );
+  });
+
+  /** Tells navigation which verse is at the top, so "back" can return to it. */
+  private trackTopVerse(list: HTMLElement): void {
+    const passage = this.passage();
+    const book = this.navState.book();
+    if (!passage || !book || passage.chapter !== this.navState.chapter()) return;
+    // The padding is what the floating top bar covers on mobile.
+    const top = list.getBoundingClientRect().top + parseFloat(getComputedStyle(list).paddingTop);
+    for (const row of Array.from(list.querySelectorAll<HTMLElement>(".v-row"))) {
+      if (row.getBoundingClientRect().bottom > top + 4) {
+        this.navState.setTopVerse(book, passage.chapter, Number(row.dataset["verse"]));
+        return;
+      }
+    }
+  }
 
   async toggleChapterRead(): Promise<void> {
     const book = this.chapterBook();
@@ -389,7 +439,6 @@ export class BibleReaderComponent implements OnInit, OnDestroy {
           if (!loc) return EMPTY;
           this.loading.set(true);
           this.error.set(null);
-          this.activeVerse.set(null);
           this.readError.set(null);
           return this.bibleService
             .getChapter(loc.moduleId, loc.book, loc.chapter)
@@ -445,9 +494,7 @@ export class BibleReaderComponent implements OnInit, OnDestroy {
   }
 
   onVerseClick(verse: Verse): void {
-    const already = this.activeVerse() === verse.verse;
-    const newVerse = already ? null : verse.verse;
-    this.activeVerse.set(newVerse);
+    const newVerse = this.activeVerse() === verse.verse ? null : verse.verse;
     const loc = this.navState.location();
     if (!loc) return;
     this.navState.navigate({ ...loc, verse: newVerse });

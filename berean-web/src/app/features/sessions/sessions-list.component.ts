@@ -66,7 +66,7 @@ export class SessionsListComponent implements OnInit, OnDestroy {
   /** Opens a session: returns the reader to where it ended, switches to Ask, and shows the "Continuing…" banner. */
   open(s: ConversationSummary): void {
     const loc = this.parseLocation(s.lastLocation);
-    if (loc) this.nav.navigate(loc);
+    if (loc) this.nav.jumpTo(loc);
     this.nav.requestRightTab("ask");
     this.nav.announceContinuing({ title: s.title, passage: s.passage, lastStudiedIso: s.updatedAt });
     this.hub.resumeConversation(s.id).catch(() => {});

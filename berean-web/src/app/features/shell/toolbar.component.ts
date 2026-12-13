@@ -26,6 +26,17 @@ import { PreferencesService } from "../../core/services/preferences.service";
         ▶
       </button>
 
+      @if (nav.backLabel(); as back) {
+        <button
+          type="button"
+          class="tb-btn tb-btn--back"
+          (click)="nav.goBack()"
+          [title]="'Back to ' + back + ' (Alt+Backspace)'"
+        >
+          ↩ {{ back }}
+        </button>
+      }
+
       <div class="tb-sep"></div>
 
       <form class="ref-form" (submit)="onRefSubmit($event)">
@@ -166,6 +177,14 @@ import { PreferencesService } from "../../core/services/preferences.service";
         border-color: rgba(200, 146, 42, 0.4);
         color: #c8922a;
       }
+      .tb-btn--back {
+        color: #c8922a;
+        border-color: rgba(200, 146, 42, 0.35);
+        white-space: nowrap;
+      }
+      .tb-btn--back:hover:not(:disabled) {
+        color: #e0a83a;
+      }
       .tb-btn--icon {
         padding: var(--pad-btn);
         font-size: var(--fs-sm);
@@ -273,7 +292,7 @@ export class ToolbarComponent {
     const bookAbbr = this.nav.bookAbbrFromName(parsed.book);
     if (!bookAbbr) return;
 
-    this.nav.navigate({
+    this.nav.jumpTo({
       moduleId: loc.moduleId,
       book: bookAbbr,
       chapter: parsed.chapter,

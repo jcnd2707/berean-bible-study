@@ -54,7 +54,7 @@ export class CrossReferencesComponent {
     if (!loc) return;
     const bookAbbr = this.nav.bookAbbrFromNumber(ref.toBook);
     if (!bookAbbr) return;
-    this.nav.navigate({
+    this.nav.jumpTo({
       moduleId: loc.moduleId,
       book: bookAbbr,
       chapter: ref.toChapter,

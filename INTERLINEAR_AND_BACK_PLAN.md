@@ -1,0 +1,126 @@
+# Plan: interlinear view and "back to where I was"
+
+Status: 2026-12-12. Phase 1 is implemented on branch `reading-history-back`; phases 2 to 4 are not started.
+
+## Summary
+
+| Phase | What you get | Size |
+|---|---|---|
+| 1 | A back button that returns to the verse you were reading | Small, web only |
+| 2 | Interlinear data and API | Medium, Resource API only |
+| 3 | Per-verse interlinear (like the phone screenshot) | Medium |
+| 4 | Whole-chapter inline interlinear (like the web screenshot) | Medium |
+
+Each phase ships on its own. Phase 1 comes first because it is small and does not depend on new data.
+
+---
+
+## Phase 1: back to where I was (done)
+
+As built, with two additions to what is below: a move within the same chapter is not saved, and the phone pill has a ✕ that clears the history.
+
+### Behaviour
+
+- A **jump** saves the place you left. A button labelled with that place (`← John 3:16`) takes you back. Pressing it again goes further back.
+- Jumps: search results, cross-references, notes, sessions, progress panel, book/chapter picker, the reference box, AI chat citations.
+- Not jumps: next/previous chapter, swipe, switching translation, tapping a verse. You are still reading in the same place.
+- Going back keeps your current translation.
+- Example: reading John 2, you open Matthew for a quick look, flip a few chapters, press `← John 2:…` and you are back where you were.
+- Choosing a book and then a chapter counts as **one** jump. The picker navigates twice (book, then chapter), so without this, back would stop at Matthew 1.
+- Keeps the last 50 places per profile, in this browser (same scope as the current reading position).
+
+### Changes
+
+1. **New `core/services/reading-history.ts`**: pure push/pop functions (cap, no consecutive duplicates, safe parsing of stored JSON), with `tests/reading-history.test.js`.
+2. **`NavigationStateService`**: add `jumpTo(location)` (save current place, then navigate) and `goBack()`. `openCommentary` uses it too.
+3. **Jump call sites** switch from `navigate` to `jumpTo`: search panel, cross-references, notes list, sessions list, progress panel, book sidebar, toolbar reference box.
+4. **Know which verse you are on.** Today only a tapped verse is known. The reader will also report the top visible verse while scrolling, and that is what gets saved when nothing is selected.
+5. **Highlight and scroll to the target verse.** Today `BibleReaderComponent` only highlights a verse you tap; it clears the highlight on a chapter change and never reads the verse from navigation. Without this fix, "back" would drop you at the top of the chapter. It also improves every existing jump.
+6. **Button placement**: desktop toolbar next to ◀ ▶; on phones a small floating pill above the bottom edge. Keyboard: Alt+Backspace (Alt+← is already previous chapter).
+
+Not in this phase: making the Android back button walk reading history. It currently closes sheets and overlays (`BackStackService`), and mixing the two is where bugs would come from.
+
+---
+
+## Phases 2 to 4: interlinear
+
+### Data source
+
+Your library cannot produce your screenshots by itself:
+
+- `TR.db`, `Byz.db` and `WLC.db` (in `bible_databases-master`) are plain Greek/Hebrew text.
+- `akjvstrong.bbl` has Strong's numbers on English words, but no Greek, grammar codes or dictionary forms.
+
+**Recommended: [STEPBible data](https://github.com/STEPBible/STEPBible-Data)** (TAGNT for Greek, TAHOT for Hebrew), licensed CC BY 4.0. Each word row has:
+
+| Screenshot row | STEPBible column (checked on John 1:1 and Genesis 1:1) |
+|---|---|
+| English word | contextual English gloss |
+| Greek/Hebrew word and transliteration | yes |
+| Strong's number | yes (`G0746`; Hebrew has suffixes such as `H0430G`) |
+| Grammar code | yes (`N-DSF`, `V-IAI-3S`, the same style as your screenshot) |
+| Dictionary form | yes, with a short gloss |
+| Textus Receptus marker | Greek only |
+| Spanish gloss | present in the Greek Matthew-John file; not in the Hebrew |
+
+### KJV word order, from akjvstrong
+
+The English line comes from your `akjvstrong.bbl` (American King James, a modernised-spelling KJV), in its own word order. Each tagged phrase is matched to the original word with the same Strong's number in that verse.
+
+| Checked against | Tags that found their word | Verses fully matched |
+|---|---|---|
+| Matthew to John | 99.2% | 90% |
+| Genesis to Deuteronomy | 100.0% (29 of 58,113 missed) | 100% (rounded) |
+
+This shows the number is present in the verse. It does not prove that a repeated word is paired with the right occurrence; spot-check that in Phase 3.
+
+- Most New Testament misses are compounds that Strong's numbers separately and STEPBible splits, such as οὐ μή (G3364) and εἰ μή (G1508). A small alias table should recover most of them.
+- A phrase with no match still shows its English and Strong's number.
+- Original words with no English (such as τὸν in John 1:1) get a card with an empty English line, next to their neighbour in the original, as in your screenshot.
+- Because each word is chosen by the KJV tag, the view does not need a clean Textus Receptus text. Matching prefers TR words and the view is not labelled "TR".
+
+### Phase 2: import and API
+
+- Source files go in `<library>/Interlinear/` (about 30 MB per file). They are not committed to the repo; the README says where to download them.
+- `InterlinearService` builds `interlinear.db` next to the notes database on first use, the same pattern as `StrongsOccurrenceService`.
+- A matching step joins akjvstrong phrases to original words. It reads the raw module text, because the current `StrongsParser` output drops untagged text.
+- One row per word: book, chapter, verse, original position, English position, English phrase, original, transliteration, gloss (en, es), Strong's, morphology, lemma, lemma gloss, TR flag.
+- Endpoints: `GET /api/interlinear/{book}/{chapter}` and `/{book}/{chapter}/{verse}`, camelCase JSON. They return 404 when the data is not installed, and the web app then hides the feature.
+- Add the endpoints to the `scripture` cache group in `ngsw-config.json` so read chapters work offline.
+- Use the English verse numbering the files give, so it lines up with your translations (Hebrew numbering differs in places such as the Psalms).
+- Tests: a few real rows as fixtures; all 66 books resolve; Strong's normalisation (`G0746` → `G746`, `H0430G` → `H430`); a match-rate report over the whole Bible.
+
+### Phase 3: per-verse view
+
+A new **Interlinear** tab in the study panel (right panel on desktop, study sheet on phones), following the selected verse:
+
+1. The verse in the American KJV.
+2. The full Greek or Hebrew line.
+3. One row per word: English phrase, Strong's, word with transliteration, grammar, speaker button.
+
+- Tapping a Strong's number opens the existing Dictionary.
+- Tapping a grammar code spells it out ("Noun, dative singular feminine"), from a small tested decoder.
+- Phones already have five tabs and five verse-action buttons, so both rows need to scroll sideways.
+- The speaker button reuses `SpeechService`. Greek and Hebrew voices vary by device and use modern pronunciation, so it may need the phonetic fallback the dictionary uses.
+
+### Phase 4: chapter inline view
+
+An **Interlinear** toggle beside the current Strong's toggle (desktop tab bar; phone settings sheet). The reader shows each verse as wrapping word cards: English phrase, original, transliteration, Strong's, dictionary form, grammar badge coloured by part of speech.
+
+- Cards reuse the Phase 3 component logic. Phones fit about three across.
+- Hebrew flows right to left, with prefixes kept on their word.
+- Long chapters (Psalm 119) need off-screen verses skipped when drawing (`content-visibility`).
+- A settings option can hide rows (transliteration, dictionary form, grammar) to shorten the page.
+
+### Credit
+
+The interlinear views show "Data: STEP Bible (www.STEPBible.org), CC BY 4.0".
+
+---
+
+## Decisions (2026-12-12)
+
+- English line and word order: akjvstrong (KJV order).
+- Old and New Testament. Only Matthew to John and Genesis to Deuteronomy have been checked so far.
+- Back returns you to where you were before a jump.
+- Proposed, not yet confirmed (interlinear): build both layouts, per-verse first. Spanish glosses later.
