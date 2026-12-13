@@ -3,6 +3,7 @@ import { BibleLocation, Verse, CommentaryEntry, BookEntry, ReadChapter } from ".
 import { BackStackService } from "./back-stack.service";
 import { chapterKey, computeProgress } from "./reading-progress";
 import { SheetLevel, defaultLevelForTab } from "./sheet-snap";
+import { HistoryPlace, backFrom, placeVerse, recordJump } from "./reading-history";
 
 export type RightTab = "commentary" | "notes" | "xrefs" | "dictionary" | "ask";
 
@@ -17,6 +18,14 @@ export interface WordContext {
   strongs: string | null;
   definition: string; // formatted definition text
   source: string; // e.g. "Strong's H430" or "Easton's"
+}
+
+/** A verse the reader should scroll to once that chapter is on screen. */
+export interface ScrollTarget {
+  book: string;
+  chapter: number;
+  verse: number;
+  align: ScrollLogicalPosition;
 }
 
 /** What the "Continuing: <title> · last studied <date> · <passage>" banner shows. */
@@ -66,6 +75,10 @@ export class NavigationStateService {
   private readonly _requestedSheetLevel = signal<SheetLevel>("half");
   private readonly _requestedCommentaryModule = signal<string | null>(null);
   private readonly _requestedBook = signal<BookRequest | null>(null);
+  private readonly _history = signal<readonly HistoryPlace[]>([]);
+  private readonly _scrollTarget = signal<ScrollTarget | null>(null);
+  // The verse at the top of the reader, reported as it scrolls.
+  private topVerse: { book: string; chapter: number; verse: number } | null = null;
 
   readonly location = this._location.asReadonly();
   readonly maxChapter = this._maxChapter.asReadonly();
@@ -93,6 +106,8 @@ export class NavigationStateService {
   readonly requestedSheetLevel = this._requestedSheetLevel.asReadonly();
   readonly requestedCommentaryModule = this._requestedCommentaryModule.asReadonly();
   readonly requestedBook = this._requestedBook.asReadonly();
+  readonly history = this._history.asReadonly();
+  readonly scrollTarget = this._scrollTarget.asReadonly();
 
   readonly moduleId = computed(() => this._location()?.moduleId ?? null);
   readonly book = computed(() => this._location()?.book ?? null);
@@ -106,6 +121,17 @@ export class NavigationStateService {
     const v = this._location()?.verse;
     if (!v) return null;
     return this._verses().find((vs) => vs.verse === v)?.text ?? null;
+  });
+
+  /** "John 2:14" for the place "back" would return to, or null when there is none. */
+  readonly backLabel = computed(() => {
+    const loc = this._location();
+    const back = loc && backFrom(this._history(), loc);
+    if (!back) return null;
+    const { book, chapter } = back.place;
+    const name = this._books().find((b) => b.abbreviation === book)?.name ?? book;
+    const verse = placeVerse(back.place);
+    return verse === null ? `${name} ${chapter}` : `${name} ${chapter}:${verse}`;
   });
 
   readonly contextStrip = computed(() => {
@@ -261,7 +287,7 @@ export class NavigationStateService {
     if (!abbr) return;
     const translation = this._location()?.moduleId ?? "KJV";
     this.closeBooks();
-    this._location.set({ moduleId: translation, book: abbr, chapter, verse });
+    this.jumpTo({ moduleId: translation, book: abbr, chapter, verse });
     this._requestedCommentaryModule.set(moduleId);
     // Peek, so the verse the citation points at stays visible above the sheet
     //.
@@ -368,6 +394,72 @@ export class NavigationStateService {
 
   navigate(location: BibleLocation): void {
     this._location.set(location);
+  }
+
+  /**
+   * Goes somewhere else (a search result, cross-reference, note, the book picker), remembering the
+   * place left so `goBack` can return to it. Reading on — previous/next chapter, tapping a verse,
+   * changing translation — uses `navigate` and remembers nothing.
+   */
+  jumpTo(location: BibleLocation): void {
+    const from = this._location();
+    if (from) {
+      const top = this.topVerse;
+      this._history.set(
+        recordJump(
+          this._history(),
+          {
+            book: from.book,
+            chapter: from.chapter,
+            verse: from.verse,
+            topVerse: top && top.book === from.book && top.chapter === from.chapter ? top.verse : null,
+          },
+          location,
+        ),
+      );
+    }
+    this.moveTo(location, location.verse, "center");
+  }
+
+  /** Returns to the newest remembered place, in the translation being read now. */
+  goBack(): void {
+    const current = this._location();
+    const back = current && backFrom(this._history(), current);
+    if (!current || !back) return;
+    const { book, chapter, verse } = back.place;
+    this._history.set(back.rest);
+    // A selected verse was mid-screen or thereabouts; an unselected one was at the top.
+    this.moveTo(
+      { moduleId: current.moduleId, book, chapter, verse },
+      placeVerse(back.place),
+      verse === null ? "start" : "center",
+    );
+  }
+
+  private moveTo(location: BibleLocation, scrollTo: number | null, align: ScrollLogicalPosition): void {
+    const book = this._books().find((b) => b.abbreviation === location.book);
+    if (book) this._maxChapter.set(book.chapterCount);
+    this._location.set(location);
+    if (scrollTo === null) this._scrollTarget.set(null);
+    else this.requestScroll(location.book, location.chapter, scrollTo, align);
+  }
+
+  requestScroll(book: string, chapter: number, verse: number, align: ScrollLogicalPosition): void {
+    this._scrollTarget.set({ book, chapter, verse, align });
+  }
+  clearScrollTarget(): void {
+    this._scrollTarget.set(null);
+  }
+
+  setTopVerse(book: string, chapter: number, verse: number): void {
+    this.topVerse = { book, chapter, verse };
+  }
+
+  setHistory(history: readonly HistoryPlace[]): void {
+    this._history.set(history);
+  }
+  clearHistory(): void {
+    this._history.set([]);
   }
 
   setMaxChapter(max: number): void {

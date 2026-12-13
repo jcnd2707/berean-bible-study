@@ -369,6 +369,51 @@
   .passage-heading {
     padding-top: 8px;
   }
+  // A verse scrolled to lands below the floating bar, not under it.
+  .v-row {
+    scroll-margin-top: var(--chrome-top, 0px);
+  }
+}
+
+// "Back to John 2:14": floats over the bottom of the passage, above the verse strip.
+.back-anchor {
+  position: relative;
+  height: 0;
+  flex-shrink: 0;
+}
+
+.back-pill {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: stretch;
+  background: #1c1917;
+  border-radius: 999px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+  white-space: nowrap;
+
+  button {
+    min-height: var(--tap-min);
+    background: transparent;
+    border: none;
+    color: #faf8f3;
+    font-family: system-ui, sans-serif;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+.back-go {
+  padding: 0 6px 0 16px;
+}
+
+.back-dismiss {
+  min-width: var(--tap-min);
+  opacity: 0.6;
 }
 
 // ── Dark mode ──────────────────────────────────────────────────────────────

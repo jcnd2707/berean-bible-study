@@ -140,6 +140,7 @@
         @for (v of passage()!.verses; track v.verse) {
           <div
             class="v-row"
+            [attr.data-verse]="v.verse"
             [class.sel]="activeVerse() === v.verse"
             (click)="onVerseClick(v)"
           >
@@ -203,6 +204,23 @@
             }
           </div>
         }
+      </div>
+    }
+
+    <!-- Back to where you jumped from (desktop has this in the toolbar) -->
+    @if (chrome === "minimal" && navState.backLabel(); as back) {
+      <div class="back-anchor">
+        <div class="back-pill">
+          <button type="button" class="back-go" (click)="navState.goBack()">↩ {{ back }}</button>
+          <button
+            type="button"
+            class="back-dismiss"
+            aria-label="Forget where you were"
+            (click)="navState.clearHistory()"
+          >
+            ✕
+          </button>
+        </div>
       </div>
     }
 

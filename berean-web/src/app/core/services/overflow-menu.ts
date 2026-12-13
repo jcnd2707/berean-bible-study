@@ -29,7 +29,7 @@ export const OVERFLOW_ACTIONS: readonly OverflowAction[] = [
 ];
 
 /** The settings rows below the actions. */
-export type SettingId = "font" | "theme" | "strongs" | "perspective" | "dock";
+export type SettingId = "font" | "theme" | "strongs" | "perspective" | "dock" | "status";
 
 /**
  * Where each button of the desktop toolbar lives on mobile: an overflow action, a setting, or
@@ -47,6 +47,7 @@ export const TOOLBAR_ON_MOBILE: readonly { toolbar: string; mobile: OverflowActi
   { toolbar: "Sessions", mobile: "sessions" },
   { toolbar: "Progress", mobile: "progress" },
   { toolbar: "Books", mobile: "books" },
+  { toolbar: "Status", mobile: "setting:status" },
   { toolbar: "A− Decrease font size", mobile: "setting:font" },
   { toolbar: "A+ Increase font size", mobile: "setting:font" },
   { toolbar: "☽/☀ Reader theme", mobile: "setting:theme" },

@@ -3,7 +3,7 @@ import { CommonModule } from "@angular/common";
 import { BibleService } from "../../core/services/bible.service";
 import { ResourcesService } from "../../core/services/resources.service";
 import { NavigationStateService } from "../../core/services/navigation-state.service";
-import { BookEntry } from "../../core/models";
+import { BibleLocation, BookEntry } from "../../core/models";
 import { isBookComplete } from "../../core/services/reading-progress";
 
 @Component({
@@ -64,21 +64,29 @@ export class BookSidebarComponent implements OnInit {
     });
   }
 
+  /** Where choosing a book just put the reader, until a chapter is chosen or they move on. */
+  private bookPick: BibleLocation | null = null;
+
   selectBook(book: BookEntry): void {
     const current = this.nav.location();
     this.nav.setMaxChapter(book.chapterCount);
-    this.nav.navigate({
+    this.nav.jumpTo({
       moduleId: current?.moduleId ?? this.moduleId(),
       book: book.abbreviation,
       chapter: 1,
       verse: null,
     });
+    this.bookPick = this.nav.location();
   }
 
   selectChapter(ch: number): void {
     const current = this.nav.location();
     if (!current) return;
-    this.nav.navigate({ ...current, chapter: ch, verse: null });
+    const target = { ...current, chapter: ch, verse: null };
+    // Still where the book choice left us: this finishes that jump rather than making another.
+    if (current === this.bookPick) this.nav.navigate(target);
+    else this.nav.jumpTo(target);
+    this.bookPick = null;
     this.chapterPicked.emit();
   }
 

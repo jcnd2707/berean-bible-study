@@ -45,7 +45,7 @@ export class NotesListComponent implements OnInit {
     const chapter = parseInt(chapterStr, 10);
     const verse   = verseStr ? parseInt(verseStr, 10) : null;
     const loc = this.nav.location();
-    this.nav.navigate({
+    this.nav.jumpTo({
       moduleId: loc?.moduleId ?? '',
       book,
       chapter,

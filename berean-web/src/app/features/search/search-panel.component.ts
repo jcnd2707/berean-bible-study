@@ -130,7 +130,7 @@ export class SearchPanelComponent implements OnInit {
     // Find the book abbreviation from our books list
     const book = this.books().find((b) => b.number === result.book);
     if (!book) return;
-    this.nav.navigate({
+    this.nav.jumpTo({
       moduleId: loc.moduleId,
       book: book.abbreviation,
       chapter: result.chapter,

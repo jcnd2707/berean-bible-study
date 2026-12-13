@@ -70,7 +70,7 @@ export class ProgressPanelComponent implements OnInit {
     if (!moduleId) return;
 
     this.nav.setMaxChapter(book.chapterCount);
-    this.nav.navigate({ moduleId, book: book.abbreviation, chapter, verse: null });
+    this.nav.jumpTo({ moduleId, book: book.abbreviation, chapter, verse: null });
     this.nav.closeProgress();
   }
 }

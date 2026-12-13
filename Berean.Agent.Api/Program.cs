@@ -87,6 +87,10 @@ namespace Berean.Agent.Api
                 });
             });
 
+            // What Ask depends on (Ollama, the search index), for the app's Status screen.
+            app.MapGet("/api/status", async (StudySessionService sessions, CancellationToken ct) =>
+                Results.Ok(await sessions.GetDependencyStatusAsync(ct)));
+
             // Models the UI can choose between: the configured hosted models plus tool-capable Ollama models
             app.MapGet("/api/models", async (ModelRegistryService registry, CancellationToken ct) =>
                 Results.Ok(await registry.GetModelsAsync(ct)));
