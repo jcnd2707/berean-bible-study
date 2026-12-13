@@ -5,6 +5,7 @@ import {
   signal,
   computed,
   effect,
+  untracked,
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import {
@@ -77,10 +78,30 @@ export class DictionaryPanelComponent implements OnInit {
 
   private readonly _lookupEffect = effect(() => {
     const sel = this.wordSelection.selection();
+    // Also runs once the dictionaries have loaded, for a word chosen before then.
+    this.tabs();
     if (!sel) return;
-    this.lastWord.set(sel.word);
-    this.runLookup(sel.word, sel.strongs);
+    // Untracked so that switching dictionaries by hand isn't undone by the line that picks one.
+    untracked(() => {
+      this.lastWord.set(sel.word);
+      const tab = sel.preferStrongs && sel.strongs ? this.strongsTabFor(sel.strongs) : undefined;
+      if (tab) this.activeTabId.set(tab.moduleId);
+      this.runLookup(sel.word, sel.strongs, tab);
+    });
   });
+
+  /** The open tab if it is a Strong's lexicon covering this number, else Strong's own, else any. */
+  private strongsTabFor(strongs: string): DictTab | undefined {
+    const lexicons = this.tabs().filter(
+      // BDB is a Hebrew lexicon: it has no Greek entries.
+      (t) => t.isStrongs && !(strongs.startsWith("G") && t.moduleId.toLowerCase() === "bdb"),
+    );
+    return (
+      lexicons.find((t) => t.moduleId === this.activeTabId()) ??
+      lexicons.find((t) => t.moduleId.toLowerCase() === "strong") ??
+      lexicons[0]
+    );
+  }
 
   ngOnInit(): void {
     // Load all dictionaries and lexicons from the API
@@ -111,11 +132,12 @@ export class DictionaryPanelComponent implements OnInit {
             isStrongs: d?.isStrongs ?? false,
           };
         });
-        this.tabs.set(tabs);
-
+        // Set before the tabs, so the lookup waiting on them finds a dictionary open.
         // Default to first plain-word module, fallback to first tab
         const plainFirst = tabs.find((t) => !t.isStrongs);
-        this.activeTabId.set(plainFirst?.moduleId ?? tabs[0]?.moduleId ?? "");
+        // A Strong's lookup made while the dictionaries loaded has already chosen one.
+        if (!this.activeTabId()) this.activeTabId.set(plainFirst?.moduleId ?? tabs[0]?.moduleId ?? "");
+        this.tabs.set(tabs);
       });
     });
   }

@@ -104,11 +104,11 @@ Committed `appsettings.json` files hold placeholders; put machine-specific value
 
 ### Interlinear data (optional)
 
-`/api/interlinear` sets the American KJV beside the Greek and Hebrew, word by word. It needs the `akjvstrong.bbl` Bible module and six files from [STEP Bible](https://github.com/STEPBible/STEPBible-Data), which are not part of this repository.
+The study panel's **Interlinear** tab (on phones also a button on the selected verse) sets the American KJV beside the Greek and Hebrew, word by word: Strong's number, original word, transliteration, dictionary form and grammar code, which spells itself out when tapped. The speaker button reads the transliteration with an English voice, like the dictionary's. It is served by `/api/interlinear`, and needs the `akjvstrong.bbl` Bible module and six files from [STEP Bible](https://github.com/STEPBible/STEPBible-Data), which are not part of this repository.
 
 Download the `TAGNT` (Greek, 2 files) and `TAHOT` (Hebrew, 4 files) `.txt` files from the [Translators Amalgamated OT+NT](https://github.com/STEPBible/STEPBible-Data/tree/master/Translators%20Amalgamated%20OT%2BNT) folder, about 100 MB together, into `<RootPath>/Interlinear/`. Keep names starting with `TAGNT` and `TAHOT`.
 
-The first request afterwards reads them into `interlinear.db` next to the notes database (about ten seconds), and they are read again when a file changes. Without the files the endpoints return `404`.
+The first request afterwards reads them into `interlinear.db` next to the notes database (about ten seconds), and they are read again when a file changes. Without the files the endpoints return `404` and the app leaves the tab out.
 
 The data is by Tyndale House and [STEPBible.org](https://STEPBible.github.io/STEPBible-Data), licensed CC BY 4.0; every response carries that credit. The files ask not to be re-posted, so link to STEP Bible instead of sharing copies.
 

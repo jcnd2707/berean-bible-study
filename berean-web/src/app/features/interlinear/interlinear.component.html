@@ -1,0 +1,102 @@
+<div class="il-shell">
+  @if (!nav.verse()) {
+    <div class="empty-state">
+      <p>Select a verse to see it word by word.</p>
+    </div>
+  } @else if (loading()) {
+    <div class="empty-state">
+      <div class="loading-dots"><span></span><span></span><span></span></div>
+    </div>
+  } @else if (error()) {
+    <div class="empty-state">
+      <p>{{ error() }}</p>
+      <button type="button" class="retry" (click)="retry()">Try again</button>
+    </div>
+  } @else if (words().length === 0) {
+    <div class="empty-state">
+      <p>No interlinear data for this verse.</p>
+    </div>
+  } @else {
+    <div class="il-header">
+      <span class="il-ref">{{ reference() }}</span>
+      <span class="il-source">American KJV · {{ isHebrew() ? "Hebrew" : "Greek" }}</span>
+    </div>
+
+    <div class="il-body">
+      <p class="il-english">{{ english() }}</p>
+      <p class="il-original" [attr.lang]="isHebrew() ? 'he' : 'el'" [attr.dir]="isHebrew() ? 'rtl' : 'ltr'">
+        {{ original() }}
+      </p>
+      @if (speechMessage(); as message) {
+        <p class="il-message">{{ message }}</p>
+      }
+
+      <ul class="il-words">
+        @for (word of words(); track $index) {
+          <li class="il-word">
+            <div class="il-row">
+              @if (word.english) {
+                <span class="il-phrase">{{ word.english }}</span>
+              } @else {
+                <span class="il-phrase il-phrase--none" title="No English word of its own">
+                  ({{ word.gloss || "untranslated" }})
+                </span>
+              }
+              @if (word.strongs) {
+                <button
+                  type="button"
+                  class="il-chip il-strongs"
+                  (click)="lookUp(word)"
+                  [attr.aria-label]="'Look up ' + word.strongs"
+                >
+                  {{ word.strongs }}
+                </button>
+              }
+            </div>
+
+            @if (word.original) {
+              <div class="il-row">
+                <span class="il-greek" [attr.lang]="isHebrew() ? 'he' : 'el'" dir="auto">{{ word.original }}</span>
+                <span class="il-translit">{{ word.transliteration }}</span>
+                <button
+                  type="button"
+                  class="il-speak"
+                  [class.playing]="isSpeaking(word)"
+                  (click)="hear(word)"
+                  [attr.aria-label]="'Hear ' + word.transliteration"
+                >
+                  🔊
+                </button>
+              </div>
+              <div class="il-row il-row--small">
+                @if (word.lemma) {
+                  <span class="il-lemma">
+                    <span [attr.lang]="isHebrew() ? 'he' : 'el'" dir="auto">{{ word.lemma }}</span>
+                    @if (word.lemmaGloss) {
+                      · {{ word.lemmaGloss }}
+                    }
+                  </span>
+                }
+                @if (word.morphology) {
+                  <button
+                    type="button"
+                    class="il-chip il-grammar"
+                    (click)="toggleGrammar($index)"
+                    [attr.aria-expanded]="openGrammar() === $index"
+                  >
+                    {{ word.morphology }}
+                  </button>
+                }
+              </div>
+              @if (openGrammar() === $index) {
+                <p class="il-spelled">{{ grammar(word) }}</p>
+              }
+            }
+          </li>
+        }
+      </ul>
+
+      <p class="il-credit">{{ chapter()?.attribution }}</p>
+    </div>
+  }
+</div>
