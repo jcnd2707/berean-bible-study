@@ -166,6 +166,18 @@ of the three services, routing `/resource` and `/agent` to the two APIs
 and everything else to the web app; `environments/*.ts` already switches
 to origin-relative API URLs whenever the page is loaded over `https:`.
 
+On this machine that is already set up on its own Tailscale HTTPS port (`:8444`, tailnet only):
+
+```powershell
+tailscale serve --bg --https=8444 --set-path=/resource http://127.0.0.1:5121
+tailscale serve --bg --https=8444 --set-path=/agent    http://127.0.0.1:5050
+tailscale serve --bg --https=8444 http://127.0.0.1:4200
+```
+
+Open `https://<machine>.<tailnet>.ts.net:8444` on the phone. The web server must serve
+`manifest.webmanifest` (IIS answers 404 for the extension unless it has a MIME mapping, and the browser then
+never offers Install); HomeOps' generated `web.config` maps it.
+
 Over HTTPS (or on `localhost`) the web app also installs as a PWA, with a service worker
 (`ngsw-config.json`, production builds only). The app shell and icons are cached, so the installed app
 opens instantly and without the server. Chapters, commentary, cross-references and the module lists you've

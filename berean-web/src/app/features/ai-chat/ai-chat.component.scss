@@ -88,6 +88,27 @@
   }
 }
 
+// Tappable pill showing the current model (phone/tablet header); opens the settings sheet.
+.model-chip {
+  font-size: var(--fs-2xs);
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: rgba(123, 110, 245, 0.15);
+  color: rgba(190, 182, 255, 0.9);
+  border: 0.5px solid rgba(123, 110, 245, 0.35);
+  cursor: pointer;
+  max-width: 11em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .model-chip {
+    min-height: var(--tap-min);
+  }
+}
+
 @keyframes rag-pulse {
   0%, 100% { opacity: 1; }
   50%       { opacity: 0.45; }
