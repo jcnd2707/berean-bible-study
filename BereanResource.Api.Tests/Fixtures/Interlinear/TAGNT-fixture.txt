@@ -1,0 +1,26 @@
+A few rows from the STEP Bible Greek data, for tests only.
+Tyndale House and STEPBible.org, CC BY 4.0: https://github.com/STEPBible/STEPBible-Data
+
+Mat.17.15[17.14]#01=NKO	καὶ (kai)	and	G2532=CONJ	καί=and	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			Y	and	#01	G2532_A					
+Mat.17.15[17.14]#02=NKO	λέγων· (legōn)	saying;	G3004G=V-PAP-NSM	λέγω=to speak	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			estando diciendo	: speak»to speak|1_speak/ask	#02	G3004					
+Jhn.1.1#01=NKO	Ἐν (En)	In [the]	G1722=PREP	ἐν=in/on/among	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			En	in	#01	G1722					
+Jhn.1.1#02=NKO	ἀρχῇ (archē)	beginning	G0746=N-DSF	ἀρχή=beginning	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			principio	beginning	#02	G0746					
+Jhn.1.1#03=NKO	ἦν (ēn)	was	G1510=V-IAI-3S	εἰμί=to be	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			estaba siendo	to be	#03	G1510_A	G2258				
+Jhn.1.1#04=NKO	ὁ (ho)	the	G3588=T-NSM	ὁ=the/this/who	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			la	the	#04»05:G3056	G3588_A					
+Jhn.1.1#05=NKO	λόγος, (logos)	Word,	G3056=N-NSM	λόγος=word	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			Palabra	word	#05	G3056_A					
+Jhn.1.1#06=NKO	καὶ (kai)	and	G2532=CONJ	καί=and	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			y	and	#06	G2532_A					
+Jhn.1.1#07=NKO	ὁ (ho)	the	G3588=T-NSM	ὁ=the/this/who	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			la	the	#07»08:G3056	G3588_B					
+Jhn.1.1#08=NKO	λόγος (logos)	Word	G3056=N-NSM	λόγος=word	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			Palabra	word	#08	G3056_B					
+Jhn.1.1#09=NKO	ἦν (ēn)	was	G1510=V-IAI-3S	εἰμί=to be	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			estaba siendo	to be	#09	G1510_B	G2258				
+Jhn.1.1#10=NKO	πρὸς (pros)	with	G4314=PREP	πρός=to/with	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			hacia	with	#10	G4314					
+Jhn.1.1#11=NKO	τὸν (ton)	<the>	G3588=T-ASM	ὁ=the/this/who	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			el	the	#11»12:G2316	G3588_C					
+Jhn.1.1#12=NKO	θεόν, (theon)	God,	G2316=N-ASM-T	θεός=God	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			Dios	God	#12	G2316_A					
+Jhn.1.1#13=NKO	καὶ (kai)	and	G2532=CONJ	καί=and	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			y	and	#13	G2532_B					
+Jhn.1.1#14=NKO	θεὸς (theos)	God	G2316=N-NSM-T	θεός=God	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			dios	God	#14	G2316_B					
+Jhn.1.1#15=NKO	ἦν (ēn)	was	G1510=V-IAI-3S	εἰμί=to be	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			estaba siendo	to be	#15	G1510_C	G2258				
+Jhn.1.1#16=NKO	ὁ (ho)	the	G3588=T-NSM	ὁ=the/this/who	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			la	the	#16»17:G3056	G3588_D					
+Jhn.1.1#17=NKO	λόγος. (logos)	Word.	G3056=N-NSM	λόγος=word	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			Palabra	word	#17	G3056_C					
+Act.1.8#11=NKO	ἔσεσθέ (esesthe)	you will be	G1510=V-FDI-2P	εἰμί=to be	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			serán	to be	#11	G1510	G2071				
+Act.1.8#12=N(K)O	μου (mou)	My	G3165=P-1GS	ἐγώ=I/we	NA28+NA27+Tyn+SBL+WH+Treg	μοι (T=moi) to Me - G3427=P-1DS in: TR+Byz		de mí	my	#12«11:G1510	G3165	G3427, , G3450	v μοι  (<i>moi</i>) 'to Me' occurs in traditional manuscripts (TR+Byz) instead of μου  (<i>mou</i>) 'My' in older manuscripts (NA28+NA27+Tyn+SBL+WH+Treg)			
+2Co.3.14#10=no	ἡμέρας (hēmeras)	day	G2250=N-GSF	ἡμέρα=day	NA28+NA27+Tyn+SBL+WH+Treg			día	day	#10	G2250					
+2Co.3.14#23=N(k)O	ὅτι (hoti)	for	G3754H=CONJ	ὅτι=that/since	NA28+NA27+Tyn+SBL+WH+Treg	ὅ τι (t=ho ti) which - G3739=R-ASN + G5100=X-NSN in: TR+Byz		porque	: since»that/since|2_since	#23	G3754	G3739, G5100				

@@ -22,6 +22,9 @@ public sealed class SamplesApiFactory : WebApplicationFactory<Program>
     /// <summary>Where this instance's notes.db lives — the scratch one, unless a migration test pointed it elsewhere.</summary>
     public string NotesDbPath => _explicitNotesDbPath ?? Path.Combine(_scratchDir, "notes.db");
 
+    /// <summary>Folder of STEP Bible files. Unset means the interlinear data is not installed.</summary>
+    public string? InterlinearFolder { get; init; }
+
     /// <summary>xUnit requires a class fixture to have exactly one public constructor.</summary>
     public SamplesApiFactory() { }
 
@@ -41,6 +44,7 @@ public sealed class SamplesApiFactory : WebApplicationFactory<Program>
             {
                 ["BereanResources:RootPath"] = Path.Combine(repoRoot, "samples"),
                 ["BereanResources:NotesDbPath"] = NotesDbPath,
+                ["BereanResources:SubFolders:Interlinear"] = InterlinearFolder ?? Path.Combine(_scratchDir, "none"),
                 ["BereanResources:CrossReferencesDbFolder"] = Path.Combine(repoRoot, "samples", "cross_references"),
             });
         });
@@ -53,7 +57,7 @@ public sealed class SamplesApiFactory : WebApplicationFactory<Program>
         try { Directory.Delete(_scratchDir, recursive: true); } catch { /* best effort */ }
     }
 
-    private static string FindRepoRoot()
+    internal static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)

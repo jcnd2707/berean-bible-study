@@ -38,6 +38,7 @@ public class Program
         builder.Services.AddSingleton<BookService>();
         builder.Services.AddSingleton<ModuleProfileService>();
         builder.Services.AddSingleton<StrongsOccurrenceService>();
+        builder.Services.AddSingleton<InterlinearService>();
 
         // ── MVC ───────────────────────────────────────────────────────────────
         builder.Services.AddControllers();

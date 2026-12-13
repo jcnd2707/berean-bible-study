@@ -24,6 +24,8 @@
       "urls": [
         "**/api/bible/*/*/*",
         "**/api/bible/*/*/*/*",
+        "**/api/interlinear/*/*",
+        "**/api/interlinear/*/*/*",
         "**/api/commentary/*/*/*",
         "**/api/commentary/*/*/*/*",
         "**/api/crossreferences/*/*/*",

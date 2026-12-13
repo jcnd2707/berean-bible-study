@@ -93,7 +93,7 @@ Claude Code runs locked down for plain text generation: no built-in tools, no MC
 
 Committed `appsettings.json` files hold placeholders; put machine-specific values in `appsettings.Development.json` (or user-secrets). API keys are only ever read from environment variables.
 
-**`BereanResource.Api`**: `BereanResources:RootPath`, `NotesDbPath`, `CrossReferencesDbFolder`; `ModuleProfiles`; `Cors:AllowedOrigins`. Profiles live in a `Profiles` table in the same `notes.db` (no separate config).
+**`BereanResource.Api`**: `BereanResources:RootPath`, `NotesDbPath`, `CrossReferencesDbFolder`, `SubFolders`; `ModuleProfiles`; `Cors:AllowedOrigins`. Profiles live in a `Profiles` table in the same `notes.db` (no separate config).
 
 **`Berean.Agent.Api`**
 - `Llm`: `Provider`, `Model`, `Models` (the ones the UI offers), `Effort`, `HistoryTurns`, and `ClaudeCode` (`ExecutablePath`, `WorkingDirectory`, `TimeoutSeconds`, `Effort`). On Windows an npm install of Claude Code puts a `claude.cmd` shim on the PATH; the real `claude.exe` beside it is used automatically.
@@ -101,6 +101,16 @@ Committed `appsettings.json` files hold placeholders; put machine-specific value
 - `Agents:BibleAgent`: `RagDbPath`, `ResourceApiBaseUrl` (required), `AllowedBibleModules`, `AllowedCommentaryModules` (empty = all), `MaxPerModule`, `TopK`, `MaxContextTokens`, `AutoIndexMissingModules`, chunk sizes.
 - `Perspectives`, `MaxPerspectivesPerQuestion`: see [Perspectives](#perspectives) above.
 - `Sessions`: `MaxQuestions` (default 12), `WarnQuestionsLeft` (3), `MaxContextTokens` (60000), `WarnContextFraction` (0.8) — the study-session length limit; see [Profiles & study sessions](#profiles--study-sessions) below. At startup, `Llm:HistoryTurns` is raised to at least `MaxQuestions` if it's configured lower (logged as a warning), so a question is never trimmed out of history before a session reaches its own limit.
+
+### Interlinear data (optional)
+
+`/api/interlinear` sets the American KJV beside the Greek and Hebrew, word by word. It needs the `akjvstrong.bbl` Bible module and six files from [STEP Bible](https://github.com/STEPBible/STEPBible-Data), which are not part of this repository.
+
+Download the `TAGNT` (Greek, 2 files) and `TAHOT` (Hebrew, 4 files) `.txt` files from the [Translators Amalgamated OT+NT](https://github.com/STEPBible/STEPBible-Data/tree/master/Translators%20Amalgamated%20OT%2BNT) folder, about 100 MB together, into `<RootPath>/Interlinear/`. Keep names starting with `TAGNT` and `TAHOT`.
+
+The first request afterwards reads them into `interlinear.db` next to the notes database (about ten seconds), and they are read again when a file changes. Without the files the endpoints return `404`.
+
+The data is by Tyndale House and [STEPBible.org](https://STEPBible.github.io/STEPBible-Data), licensed CC BY 4.0; every response carries that credit. The files ask not to be re-posted, so link to STEP Bible instead of sharing copies.
 
 ## Running
 
@@ -259,6 +269,7 @@ Options: `--only id1,id2`, `--provider`, `--model`, `--mode compare`, `--db <ind
 
 ```bash
 dotnet test Berean.Core.Tests
+dotnet test BereanResource.Api.Tests
 ```
 
 The Claude Code client is tested against a fake `claude` executable (built with the tests), so no subscription is used.
@@ -273,7 +284,7 @@ Server → client, for one answer in order: `TokenReceived("")`, `Sources(list)`
 
 `MaximumParallelInvocationsPerClient` is 2, not the SignalR default of 1, so `CancelMessage` isn't queued behind the `SendMessage` it's meant to stop. That also lets a conversation-switching call (`StartConversation`, `ResumeConversation`, `ContinueConversation`, or `DeleteConversation` of the active conversation) run while an answer is streaming, so each of those cancels the running answer and waits for it to finish sending before proceeding — otherwise its trailing `TokenReceived`/`MessageStopped` could arrive interleaved with the new conversation's `ConversationStarted`/`ConversationLoaded`, since neither carries an id the client could use to tell them apart. See `ActiveAnswers` in `Berean.Agent.Api/Services`.
 
-REST: `Berean.Agent.Api`: `GET /health`, `GET /api/status` (Ollama and the search index, for the app's Status screen), `GET /api/models`, `GET /api/conversations/unowned`, `POST /api/profiles/{id}/adopt-unowned-conversations`. `BereanResource.Api`: `/api/bible` (including `/{module}/strongs/{number}/occurrences`), `/api/books`, `/api/commentary`, `/api/crossreferences`, `/api/dictionary` (including `/transliteration`), `/api/resources` (including `/profiles/unclassified`), `/api/profiles` (`GET`/`POST`, `GET/PUT /{id}`, `GET /unowned`, `POST /{id}/adopt-unowned`), `/api/notes` (including `POST /{reference}/append`), `/api/progress/chapters` (`GET`; `PUT`/`DELETE /{book}/{chapter}` with the canonical 1–66 book number, `404` for a chapter that doesn't exist) — every notes and progress endpoint requires an `X-Berean-Profile: <id>` header naming an existing profile, and returns `400` without one; the other endpoints ignore it. Swagger UI in Development.
+REST: `Berean.Agent.Api`: `GET /health`, `GET /api/status` (Ollama and the search index, for the app's Status screen), `GET /api/models`, `GET /api/conversations/unowned`, `POST /api/profiles/{id}/adopt-unowned-conversations`. `BereanResource.Api`: `/api/bible` (including `/{module}/strongs/{number}/occurrences`), `/api/interlinear/{book}/{chapter}` and `/{book}/{chapter}/{verse}` (see [Interlinear data](#interlinear-data-optional)), `/api/books`, `/api/commentary`, `/api/crossreferences`, `/api/dictionary` (including `/transliteration`), `/api/resources` (including `/profiles/unclassified`), `/api/profiles` (`GET`/`POST`, `GET/PUT /{id}`, `GET /unowned`, `POST /{id}/adopt-unowned`), `/api/notes` (including `POST /{reference}/append`), `/api/progress/chapters` (`GET`; `PUT`/`DELETE /{book}/{chapter}` with the canonical 1–66 book number, `404` for a chapter that doesn't exist) — every notes and progress endpoint requires an `X-Berean-Profile: <id>` header naming an existing profile, and returns `400` without one; the other endpoints ignore it. Swagger UI in Development.
 
 ## Known limits
 

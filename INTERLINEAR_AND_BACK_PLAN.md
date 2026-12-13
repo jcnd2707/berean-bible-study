@@ -1,6 +1,6 @@
 # Plan: interlinear view and "back to where I was"
 
-Status: 2026-12-12. Phase 1 is implemented on branch `reading-history-back`; phases 2 to 4 are not started.
+Status: 2026-12-13. Phase 1 is merged and deployed. Phase 2 is built on branch `interlinear-api`; phases 3 and 4 are not started.
 
 ## Summary
 
@@ -79,16 +79,24 @@ This shows the number is present in the verse. It does not prove that a repeated
 - Original words with no English (such as τὸν in John 1:1) get a card with an empty English line, next to their neighbour in the original, as in your screenshot.
 - Because each word is chosen by the KJV tag, the view does not need a clean Textus Receptus text. Matching prefers TR words and the view is not labelled "TR".
 
-### Phase 2: import and API
+### Phase 2: import and API (built on branch `interlinear-api`)
 
-- Source files go in `<library>/Interlinear/` (about 30 MB per file). They are not committed to the repo; the README says where to download them.
-- `InterlinearService` builds `interlinear.db` next to the notes database on first use, the same pattern as `StrongsOccurrenceService`.
-- A matching step joins akjvstrong phrases to original words. It reads the raw module text, because the current `StrongsParser` output drops untagged text.
-- One row per word: book, chapter, verse, original position, English position, English phrase, original, transliteration, gloss (en, es), Strong's, morphology, lemma, lemma gloss, TR flag.
-- Endpoints: `GET /api/interlinear/{book}/{chapter}` and `/{book}/{chapter}/{verse}`, camelCase JSON. They return 404 when the data is not installed, and the web app then hides the feature.
-- Add the endpoints to the `scripture` cache group in `ngsw-config.json` so read chapters work offline.
-- Use the English verse numbering the files give, so it lines up with your translations (Hebrew numbering differs in places such as the Psalms).
-- Tests: a few real rows as fixtures; all 66 books resolve; Strong's normalisation (`G0746` → `G746`, `H0430G` → `H430`); a match-rate report over the whole Bible.
+- Source files go in `<library>/Interlinear/`. They are not committed; the README says where to download them.
+- `InterlinearService` reads them into `interlinear.db` next to the notes database on first use, and again when they change. The table holds the original words only.
+- `InterlinearAligner` joins the akjvstrong phrases to those words as each chapter is requested, so matching rules can change without rebuilding anything.
+- Endpoints: `GET /api/interlinear/{book}/{chapter}` and `/{book}/{chapter}/{verse}`. 404 when the data is not installed, and the web app should then hide the feature.
+- Words come back in English order. `position` is the word's place in the original verse; sort by it to rebuild the Greek or Hebrew line.
+- KJV verse numbering. Verse 0 is a Psalm title, which has originals and no English.
+- Both endpoints are in the `scripture` cache group of `ngsw-config.json`.
+
+Match over the whole Bible (all 1,189 chapters, 2026-12-13):
+
+| | Tagged English phrases matched | Verses with every phrase matched |
+|---|---|---|
+| Hebrew | 99.75% | 97.6% |
+| Greek | 98.17% | 77.0% |
+
+A phrase with no match still shows its English and Strong's number. Original words with no English of their own (26% Hebrew, 17% Greek) appear as cards with an empty English line.
 
 ### Phase 3: per-verse view
 
@@ -114,13 +122,13 @@ An **Interlinear** toggle beside the current Strong's toggle (desktop tab bar; p
 
 ### Credit
 
-The interlinear views show "Data: STEP Bible (www.STEPBible.org), CC BY 4.0".
+The interlinear views show the `attribution` field of the response, which credits Tyndale House and STEPBible.org (CC BY 4.0).
 
 ---
 
 ## Decisions (2026-12-12)
 
 - English line and word order: akjvstrong (KJV order).
-- Old and New Testament. Only Matthew to John and Genesis to Deuteronomy have been checked so far.
+- Old and New Testament.
 - Back returns you to where you were before a jump.
 - Proposed, not yet confirmed (interlinear): build both layouts, per-verse first. Spanish glosses later.
