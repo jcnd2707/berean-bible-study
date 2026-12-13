@@ -1,10 +1,12 @@
-import { Component, Input, effect, inject, signal } from "@angular/core";
+import { Component, Input, effect, inject, signal, untracked } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { CommentaryComponent } from "../commentary/commentary.component";
 import { NotesComponent } from "../notes/notes.component";
 import { CrossReferencesComponent } from "../cross-references/cross-references.component";
 import { DictionaryPanelComponent } from "../dictionary/dictionary-panel.component";
 import { AiChatComponent } from "../ai-chat/ai-chat.component";
+import { InterlinearComponent } from "../interlinear/interlinear.component";
+import { InterlinearService } from "../../core/services/interlinear.service";
 import {
   NavigationStateService,
   RightTab,
@@ -21,6 +23,7 @@ import { WordSelectionService } from "../../core/services/word-selection.service
     CrossReferencesComponent,
     DictionaryPanelComponent,
     AiChatComponent,
+    InterlinearComponent,
   ],
   template: `
     <div class="right-panel">
@@ -46,6 +49,15 @@ import { WordSelectionService } from "../../core/services/word-selection.service
         >
           Cross-refs
         </button>
+        @if (interlinear.available()) {
+          <button
+            class="panel-tab"
+            [class.active]="activeTab() === 'interlinear'"
+            (click)="activeTab.set('interlinear')"
+          >
+            Interlinear
+          </button>
+        }
         <!--
           Desktop shows the dictionary and chat in panels of its own, so they'd
           be redundant tabs here — and a second AiChatComponent would open a
@@ -79,6 +91,10 @@ import { WordSelectionService } from "../../core/services/word-selection.service
         <app-commentary [hidden]="activeTab() !== 'commentary'" />
         <app-notes [hidden]="activeTab() !== 'notes'" />
         <app-cross-references [hidden]="activeTab() !== 'xrefs'" />
+        <app-interlinear
+          [active]="activeTab() === 'interlinear'"
+          [hidden]="activeTab() !== 'interlinear'"
+        />
         @if (hostsDictionaryAndAsk) {
           <app-dictionary-panel [hidden]="activeTab() !== 'dictionary'" />
           <app-ai-chat [hidden]="activeTab() !== 'ask'" />
@@ -149,6 +165,7 @@ import { WordSelectionService } from "../../core/services/word-selection.service
       app-commentary[hidden],
       app-notes[hidden],
       app-cross-references[hidden],
+      app-interlinear[hidden],
       app-dictionary-panel[hidden],
       app-ai-chat[hidden] {
         display: none;
@@ -159,11 +176,20 @@ import { WordSelectionService } from "../../core/services/word-selection.service
 export class RightPanelComponent {
   private readonly nav = inject(NavigationStateService);
   private readonly wordSelection = inject(WordSelectionService);
+  readonly interlinear = inject(InterlinearService);
 
   /** True in the mobile study sheet (bottom sheet or docked column): adds Dictionary and Ask as tabs. */
   @Input() hostsDictionaryAndAsk = false;
 
   readonly activeTab = signal<RightTab>("commentary");
+
+  // Don't strand the panel on a tab that turns out not to exist.
+  private readonly _leaveMissingTab = effect(() => {
+    if (this.interlinear.available()) return;
+    untracked(() => {
+      if (this.activeTab() === "interlinear") this.activeTab.set("commentary");
+    });
+  });
 
   // A chat citation can ask for a particular tab.
   private readonly _tabRequest = effect(() => {

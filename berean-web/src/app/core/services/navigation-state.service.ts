@@ -5,7 +5,7 @@ import { chapterKey, computeProgress } from "./reading-progress";
 import { SheetLevel, defaultLevelForTab } from "./sheet-snap";
 import { HistoryPlace, backFrom, placeVerse, recordJump } from "./reading-history";
 
-export type RightTab = "commentary" | "notes" | "xrefs" | "dictionary" | "ask";
+export type RightTab = "commentary" | "notes" | "xrefs" | "interlinear" | "dictionary" | "ask";
 
 /** Asks the book reader to open a book at a chapter (1-based position in the book's chapter list). */
 export interface BookRequest {

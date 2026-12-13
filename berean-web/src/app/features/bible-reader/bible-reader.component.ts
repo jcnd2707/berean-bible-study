@@ -27,6 +27,7 @@ import { BibleService } from "../../core/services/bible.service";
 import { TranslationsService, TabModule } from "../../core/services/translations.service";
 import { NavigationStateService } from "../../core/services/navigation-state.service";
 import { WordSelectionService } from "../../core/services/word-selection.service";
+import { InterlinearService } from "../../core/services/interlinear.service";
 import { BackStackService } from "../../core/services/back-stack.service";
 import { SpeechService } from "../../core/services/speech.service";
 import { ClipboardService } from "../../core/services/clipboard";
@@ -78,6 +79,7 @@ export class BibleReaderComponent implements OnInit, OnDestroy {
   private readonly translations = inject(TranslationsService);
   readonly navState = inject(NavigationStateService);
   private readonly wordSelection = inject(WordSelectionService);
+  readonly interlinear = inject(InterlinearService);
   private readonly backStack = inject(BackStackService);
   private readonly speech = inject(SpeechService);
   private readonly clipboard = inject(ClipboardService);

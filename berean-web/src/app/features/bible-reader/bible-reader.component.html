@@ -243,6 +243,9 @@
             <button class="va-btn" (click)="navState.requestRightTab('commentary')">Commentary</button>
             <button class="va-btn" (click)="navState.requestRightTab('notes')">Notes</button>
             <button class="va-btn" (click)="navState.requestRightTab('xrefs')">Cross-refs</button>
+            @if (interlinear.available()) {
+              <button class="va-btn" (click)="navState.requestRightTab('interlinear')">Interlinear</button>
+            }
             <button class="va-btn" (click)="copyVerse()">Copy</button>
           </div>
         }

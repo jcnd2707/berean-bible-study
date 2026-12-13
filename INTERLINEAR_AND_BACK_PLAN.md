@@ -1,6 +1,6 @@
 # Plan: interlinear view and "back to where I was"
 
-Status: 2026-12-13. Phase 1 is merged and deployed. Phase 2 is built on branch `interlinear-api`; phases 3 and 4 are not started.
+Status: 2026-12-13. Phases 1 and 2 are merged and deployed. Phase 3 is built on branch `interlinear-tab`; phase 4 is not started.
 
 ## Summary
 
@@ -79,7 +79,7 @@ This shows the number is present in the verse. It does not prove that a repeated
 - Original words with no English (such as τὸν in John 1:1) get a card with an empty English line, next to their neighbour in the original, as in your screenshot.
 - Because each word is chosen by the KJV tag, the view does not need a clean Textus Receptus text. Matching prefers TR words and the view is not labelled "TR".
 
-### Phase 2: import and API (built on branch `interlinear-api`)
+### Phase 2: import and API (done)
 
 - Source files go in `<library>/Interlinear/`. They are not committed; the README says where to download them.
 - `InterlinearService` reads them into `interlinear.db` next to the notes database on first use, and again when they change. The table holds the original words only.
@@ -98,18 +98,16 @@ Match over the whole Bible (all 1,189 chapters, 2026-12-13):
 
 A phrase with no match still shows its English and Strong's number. Original words with no English of their own (26% Hebrew, 17% Greek) appear as cards with an empty English line.
 
-### Phase 3: per-verse view
+### Phase 3: per-verse view (built on branch `interlinear-tab`)
 
-A new **Interlinear** tab in the study panel (right panel on desktop, study sheet on phones), following the selected verse:
+An **Interlinear** tab in the study panel (right panel on desktop, study sheet on phones and tablets), following the selected verse: the American KJV, the full Greek or Hebrew line, then one card per word in English order.
 
-1. The verse in the American KJV.
-2. The full Greek or Hebrew line.
-3. One row per word: English phrase, Strong's, word with transliteration, grammar, speaker button.
-
-- Tapping a Strong's number opens the existing Dictionary.
-- Tapping a grammar code spells it out ("Noun, dative singular feminine"), from a small tested decoder.
-- Phones already have five tabs and five verse-action buttons, so both rows need to scroll sideways.
-- The speaker button reuses `SpeechService`. Greek and Hebrew voices vary by device and use modern pronunciation, so it may need the phonetic fallback the dictionary uses.
+- Phones also get an Interlinear button on the selected verse's action bar (scroll the bar sideways).
+- A Strong's number opens the Strong's entry, even when a plain-word dictionary is the one open.
+- A grammar code spells itself out on tap (`features/interlinear/grammar.ts`, from STEP Bible's code tables).
+- The speaker button respells the transliteration for an English voice (`translit-speech.ts`), matching the dictionary's choice of not relying on Greek or Hebrew voices. Not yet judged by ear.
+- The tab and button are left out when the server has no interlinear data.
+- Not done: Psalm titles (verse 0) and the Spanish glosses are in the data but not shown.
 
 ### Phase 4: chapter inline view
 
