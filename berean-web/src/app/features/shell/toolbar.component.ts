@@ -3,11 +3,13 @@ import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { NavigationStateService } from "../../core/services/navigation-state.service";
 import { PreferencesService } from "../../core/services/preferences.service";
+import { BackStackService } from "../../core/services/back-stack.service";
+import { StatusPanelComponent } from "../status/status-panel.component";
 
 @Component({
   selector: "app-toolbar",
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, StatusPanelComponent],
   template: `
     <div class="toolbar">
       <button
@@ -131,10 +133,30 @@ import { PreferencesService } from "../../core/services/preferences.service";
         {{ prefs.readerTheme() === "light" ? "☽" : "☀" }}
       </button>
 
+      <button
+        class="tb-btn"
+        [class.tb-btn--active]="showStatus()"
+        (click)="openStatus()"
+        title="See whether the backend services are working"
+      >
+        Status
+      </button>
+
       <div class="toolbar-right">
         <span class="ai-ctx-badge">{{ contextLabel() }}</span>
       </div>
     </div>
+
+    @if (showStatus()) {
+      <div class="status-backdrop" (click)="closeStatus()"></div>
+      <div class="status-dialog" role="dialog" aria-label="Status">
+        <div class="status-head">
+          <span>Status</span>
+          <button type="button" class="tb-btn" (click)="closeStatus()" aria-label="Close">✕</button>
+        </div>
+        <app-status-panel />
+      </div>
+    }
   `,
   styles: [
     `
@@ -196,6 +218,35 @@ import { PreferencesService } from "../../core/services/preferences.service";
         margin: 0 4px;
         flex-shrink: 0;
       }
+      .status-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        z-index: 100;
+      }
+      .status-dialog {
+        position: fixed;
+        top: 80px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(440px, 92vw);
+        max-height: 80vh;
+        overflow-y: auto;
+        background: #0d1a26;
+        color: #e8e3d8;
+        border: 0.5px solid rgba(255, 255, 255, 0.14);
+        border-radius: 12px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+        z-index: 101;
+      }
+      .status-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 16px;
+        font-weight: 600;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
       .ref-form {
         display: flex;
       }
@@ -245,6 +296,22 @@ import { PreferencesService } from "../../core/services/preferences.service";
 export class ToolbarComponent {
   readonly nav = inject(NavigationStateService);
   readonly prefs = inject(PreferencesService);
+  private readonly backStack = inject(BackStackService);
+
+  readonly showStatus = signal(false);
+  private readonly closeStatusFn = () => this.closeStatus();
+
+  openStatus(): void {
+    if (this.showStatus()) return;
+    this.showStatus.set(true);
+    this.backStack.open(this.closeStatusFn); // Escape closes it
+  }
+
+  closeStatus(): void {
+    if (!this.showStatus()) return;
+    this.showStatus.set(false);
+    this.backStack.close(this.closeStatusFn);
+  }
 
   readonly editing = signal(false);
   readonly refInput = signal("");

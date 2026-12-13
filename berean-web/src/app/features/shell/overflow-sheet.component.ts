@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Output, inject } from "@angular/core";
+import { Component, EventEmitter, Output, inject, signal } from "@angular/core";
+import { StatusPanelComponent } from "../status/status-panel.component";
 import { NavigationStateService } from "../../core/services/navigation-state.service";
 import { PreferencesService } from "../../core/services/preferences.service";
 import { LayoutService } from "../../core/services/layout.service";
@@ -22,11 +23,15 @@ import {
 @Component({
   selector: "app-overflow-sheet",
   standalone: true,
+  imports: [StatusPanelComponent],
   template: `
     <div class="os-backdrop" (click)="closed.emit()"></div>
     <div class="os-sheet" role="dialog" aria-label="Menu and settings">
       <div class="os-header">
-        <span class="os-title">Menu</span>
+        <span class="os-tabs" role="tablist">
+          <button role="tab" [class.on]="tab() === 'menu'" [attr.aria-selected]="tab() === 'menu'" (click)="tab.set('menu')">Menu</button>
+          <button role="tab" [class.on]="tab() === 'status'" [attr.aria-selected]="tab() === 'status'" (click)="tab.set('status')">Status</button>
+        </span>
         <button class="os-close" (click)="closed.emit()" aria-label="Close">
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
             <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
@@ -35,6 +40,9 @@ import {
       </div>
 
       <div class="os-body">
+        @if (tab() === "status") {
+          <app-status-panel />
+        } @else {
         <!-- Install tip: once, never a modal. -->
         @if (pwa.showInstallHint(true)) {
           <div class="os-tip" role="note">
@@ -146,6 +154,7 @@ import {
             />
           </label>
         }
+        }
       </div>
     </div>
   `,
@@ -200,9 +209,25 @@ import {
         border-bottom: 1px solid var(--chrome-border, rgba(255, 255, 255, 0.08));
         flex-shrink: 0;
       }
-      .os-title {
-        font-size: var(--fs-md);
-        font-weight: 600;
+      .os-tabs {
+        display: flex;
+        align-self: stretch;
+        gap: 4px;
+        button {
+          padding: 0 12px;
+          background: transparent;
+          border: none;
+          border-bottom: 2px solid transparent;
+          color: var(--chrome-muted, rgba(255, 255, 255, 0.5));
+          font-family: inherit;
+          font-size: var(--fs-md);
+          font-weight: 600;
+          cursor: pointer;
+          &.on {
+            color: inherit;
+            border-bottom-color: #c8922a;
+          }
+        }
       }
       .os-close {
         width: var(--tap-min);
@@ -407,6 +432,7 @@ export class OverflowSheetComponent {
   readonly setupUrl = "https://github.com/jcnd2707/berean-bible-study#mobile--tablet";
 
   readonly actions = OVERFLOW_ACTIONS;
+  readonly tab = signal<"menu" | "status">("menu");
 
   @Output() closed = new EventEmitter<void>();
   /** An action row was tapped; the host closes the sheet and carries it out. */
