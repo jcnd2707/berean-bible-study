@@ -104,6 +104,30 @@ public class BibleService(
         );
     }
 
+    /// <summary>
+    /// A chapter's verses with their markup left in, keyed by verse number. MySword modules only,
+    /// since the interlinear view needs the trailing tags and the untagged words between them.
+    /// Null when the module has no such chapter.
+    /// </summary>
+    public IReadOnlyDictionary<int, string>? GetTaggedChapter(string moduleId, int bookNumber, int chapter)
+    {
+        var (path, format) = ResolvePathOrThrow(moduleId);
+        if (format != BibleFormat.MySword) return null;
+
+        using var conn = Open(path);
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT Verse, Scripture FROM Bible WHERE Book = $book AND Chapter = $chapter";
+        cmd.Parameters.AddWithValue("$book", bookNumber);
+        cmd.Parameters.AddWithValue("$chapter", chapter);
+
+        using var reader = cmd.ExecuteReader();
+        var verses = new Dictionary<int, string>();
+        while (reader.Read())
+            verses.TryAdd(reader.GetInt32(0), reader.IsDBNull(1) ? "" : reader.GetString(1));
+
+        return verses.Count == 0 ? null : verses;
+    }
+
     public VerseRecord? GetVerse(
         string moduleId, string bookName, int chapter, int verse, string language = "en")
     {

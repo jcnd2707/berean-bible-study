@@ -1,0 +1,15 @@
+A few rows from the STEP Bible Hebrew data, for tests only.
+Tyndale House and STEPBible.org, CC BY 4.0: https://github.com/STEPBible/STEPBible-Data
+
+Gen.1.1#01=L	בְּ/רֵאשִׁ֖ית	be./re.Shit	in/ beginning	H9003/{H7225G}	HR/Ncfsa			H7225G			H9003=ב=in/{H7225G=רֵאשִׁית=: beginning»first:1_beginning}					
+Gen.1.1#02=L	בָּרָ֣א	ba.Ra'	he created	{H1254A}	HVqp3ms			H1254A			{H1254A=בָּרָא=to create}					
+Gen.1.1#03=L	אֱלֹהִ֑ים	'E.lo.Him	God	{H0430G}	HNcmpa			H0430G			{H0430G=אֱלֹהִים=God»LORD@Gen.1.1-Heb}					
+Gen.1.1#04=L	אֵ֥ת	'et	<obj.>	{H0853}	HTo			H0853_A			{H0853=אֵת=[Obj.]}					
+Gen.1.1#05=L	הַ/שָּׁמַ֖יִם	ha./sha.Ma.yim	the/ heavens	H9009/{H8064}	HTd/Ncmpa			H8064			H9009=ה=the/{H8064=שָׁמַיִם=heaven}					
+Gen.1.1#06=L	וְ/אֵ֥ת	ve./'Et	and/ <obj.>	H9002/{H0853}	HC/To			H0853_B			H9002=ו=and/{H0853=אֵת=[Obj.]}					
+Gen.1.1#07=L	הָ/אָֽרֶץ\׃	ha./'A.retz	the/ earth	H9009/{H0776G}\H9016	HTd/Ncfsa			H0776G			H9009=ה=the/{H0776G=אֶ֫רֶץ=: country;_planet»land:2_country;_planet}\H9016=׃=verseEnd					
+Gen.4.8#04=L	הֶ֣בֶל	He.vel	Abel	{H1893}	HNpm			H1893_A			{H1893=הֶ֫בֶל=Abel»Abel@Gen.4.2-Heb}					
+Gen.4.8#0501=X	נֵלְכָה	ne.le.Khah	let us go	{H1980G}	HVqi1cp			H1980G	H3212		{H1980G=הָלַךְ=: went»to go:3_went;_go[away]}					
+Psa.3.0(3.1)#01=L	מִזְמ֥וֹר	miz.Mor	a psalm	{H4210}	HNcmsa			H4210			{H4210=מִזְמוֹר=melody}					
+Psa.3.0(3.1)#02=L	לְ/דָוִ֑ד	le./da.Vid	of/ David	H9005/{H1732}	HR/Npm			H1732			H9005=ל=to/{H1732=דָּוִד=David»David@Rut.4.17-Rev}					
+Ezk.1.1#01=L	וַ/יְהִ֣י\׀	va/y.Hi	and/ it was	H9001/{H1961}\H9015	Hc/Vqw3ms			H1961			H9001=ו=&/{H1961=הָיָה=to be}\H9015=׀=separate					

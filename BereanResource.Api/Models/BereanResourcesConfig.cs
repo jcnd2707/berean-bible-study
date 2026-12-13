@@ -18,4 +18,5 @@ public class SubFolderConfig
     public string Lexicons { get; set; } = "Lexicons";
     public string TopicNotes { get; set; } = "TopicNotes";
     public string Books { get; set; } = "Books";
+    public string Interlinear { get; set; } = "Interlinear";
 }
