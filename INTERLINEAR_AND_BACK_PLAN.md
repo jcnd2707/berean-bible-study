@@ -1,6 +1,6 @@
 # Plan: interlinear view and "back to where I was"
 
-Status: 2026-12-13. Phases 1 to 3 are merged and deployed. Phase 4 is built on branch `interlinear-chapter`.
+Status: 2026-12-13. All four phases are merged and deployed.
 
 ## Summary
 
