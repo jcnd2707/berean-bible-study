@@ -6,6 +6,7 @@ import { LayoutService } from "../../core/services/layout.service";
 import { ProfileService } from "../../core/services/profile.service";
 import { PerspectiveService } from "../../core/services/perspective.service";
 import { PwaService } from "../../core/services/pwa.service";
+import { InterlinearService } from "../../core/services/interlinear.service";
 import {
   OVERFLOW_ACTIONS,
   OverflowActionId,
@@ -116,6 +117,20 @@ import {
             (change)="prefs.setShowStrongs($any($event.target).checked)"
           />
         </label>
+
+        @if (interlinear.available()) {
+          <label class="os-row os-row--toggle">
+            <span>
+              <span class="os-row-label">Interlinear</span>
+              <small>Each chapter word by word with the Greek or Hebrew</small>
+            </span>
+            <input
+              type="checkbox"
+              [checked]="prefs.showInterlinear()"
+              (change)="prefs.setShowInterlinear($any($event.target).checked)"
+            />
+          </label>
+        }
 
         @if (perspectives.perspectives().length > 0) {
           <div class="os-row os-row--stack">
@@ -426,6 +441,7 @@ export class OverflowSheetComponent {
   readonly profiles = inject(ProfileService);
   readonly perspectives = inject(PerspectiveService);
   readonly pwa = inject(PwaService);
+  readonly interlinear = inject(InterlinearService);
 
   /** Installing needs HTTPS; without it the tip points at the README section that explains how. */
   readonly secure = window.isSecureContext;

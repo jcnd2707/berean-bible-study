@@ -14,20 +14,23 @@ import {
   EventEmitter,
 } from "@angular/core";
 import { CommonModule, NgTemplateOutlet } from "@angular/common";
-import { toObservable } from "@angular/core/rxjs-interop";
+import { toObservable, takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
   switchMap,
   tap,
   catchError,
   distinctUntilChanged,
+  map,
 } from "rxjs/operators";
-import { EMPTY } from "rxjs";
+import { EMPTY, of } from "rxjs";
 
 import { BibleService } from "../../core/services/bible.service";
 import { TranslationsService, TabModule } from "../../core/services/translations.service";
 import { NavigationStateService } from "../../core/services/navigation-state.service";
 import { WordSelectionService } from "../../core/services/word-selection.service";
 import { InterlinearService } from "../../core/services/interlinear.service";
+import { InterlinearCardsComponent } from "../interlinear/interlinear-cards.component";
+import { InterlinearWord } from "../interlinear/verse-view";
 import { BackStackService } from "../../core/services/back-stack.service";
 import { SpeechService } from "../../core/services/speech.service";
 import { ClipboardService } from "../../core/services/clipboard";
@@ -38,7 +41,7 @@ import {
   Verse,
   StrongsWord,
 } from "../../core/models";
-import { PreferencesService } from "../../core/services/preferences.service";
+import { PreferencesService, InterlinearRow } from "../../core/services/preferences.service";
 import { LayoutService } from "../../core/services/layout.service";
 import { SearchPanelComponent } from "../search/search-panel.component";
 import { ComparePanelComponent } from "../compare/compare-panel.component";
@@ -70,6 +73,7 @@ interface WordMenuEntry {
     BookReaderComponent,
     SessionsListComponent,
     ProgressPanelComponent,
+    InterlinearCardsComponent,
   ],
   templateUrl: "./bible-reader.component.html",
   styleUrl: "./bible-reader.component.scss",
@@ -204,11 +208,91 @@ export class BibleReaderComponent implements OnInit, OnDestroy {
       this.navState.showProgress(),
   );
 
+  // ── Interlinear view ──────────────────────────────────────────────────────
+
+  /** The chapter is shown as word cards: the American KJV beside the Greek or Hebrew. */
+  readonly interlinearOn = computed(() => this.prefs.showInterlinear() && this.interlinear.available());
+
+  readonly rowChoices: { id: InterlinearRow; label: string }[] = [
+    { id: "translit", label: "Transliteration" },
+    { id: "lemma", label: "Dictionary form" },
+    { id: "grammar", label: "Grammar" },
+  ];
+
+  /** The chapter whose cards are wanted, or null when the view is off. */
+  private readonly cardsKey = computed(() => {
+    const book = this.navState.book();
+    const chapter = this.navState.chapter();
+    return this.interlinearOn() && book && chapter !== null ? `${book}/${chapter}` : null;
+  });
+
+  private readonly cardsResult = signal<{
+    key: string;
+    language: "greek" | "hebrew";
+    verses: ReadonlyMap<number, InterlinearWord[]>;
+    error: string | null;
+  } | null>(null);
+
+  /** The cards for the chapter being read, once they have arrived. */
+  readonly cards = computed(() => {
+    const result = this.cardsResult();
+    return result && result.key === this.cardsKey() ? result : null;
+  });
+  readonly cardsLoading = computed(() => this.cardsKey() !== null && this.cards() === null);
+
+  private readonly _loadCards = toObservable(this.cardsKey)
+    .pipe(
+      distinctUntilChanged(),
+      switchMap((key) => {
+        this.cardsResult.set(null);
+        if (!key) return EMPTY;
+        const [book, chapter] = key.split("/");
+        return this.interlinear.getChapter(book, Number(chapter)).pipe(
+          map((c) => ({
+            key,
+            language: c.language,
+            verses: new Map(c.verses.map((v) => [v.verse, v.words])),
+            error: null as string | null,
+          })),
+          catchError((e: { status?: number }) =>
+            of({
+              key,
+              language: "greek" as const,
+              verses: new Map<number, InterlinearWord[]>(),
+              error:
+                e.status === 404
+                  ? "No interlinear data for this chapter."
+                  : "Couldn't load the interlinear text.",
+            }),
+          ),
+        );
+      }),
+      takeUntilDestroyed(),
+    )
+    .subscribe((result) => this.cardsResult.set(result));
+
+  /** The verse at the top of the list, for returning to it when the view changes height. */
+  private topSeen: { chapter: string; verse: number } | null = null;
+  private shownAsCards: boolean | null = null;
+
+  private readonly _keepPlace = effect(() => {
+    const on = this.interlinearOn();
+    untracked(() => {
+      const changed = this.shownAsCards !== null && this.shownAsCards !== on;
+      this.shownAsCards = on;
+      const book = this.navState.book();
+      const chapter = this.navState.chapter();
+      const top = this.topSeen;
+      if (!changed || !book || chapter === null || top?.chapter !== `${book}/${chapter}` || top.verse <= 1) return;
+      this.navState.requestScroll(book, chapter, top.verse, "start");
+    });
+  });
+
   /** Scrolls to the verse a jump asked for, once its chapter is loaded and on screen. */
   private readonly _scrollToTarget = effect(() => {
     const target = this.navState.scrollTarget();
     const passage = this.passage();
-    if (!target || !passage || this.loading() || this.passageCovered()) return;
+    if (!target || !passage || this.loading() || this.cardsLoading() || this.passageCovered()) return;
     if (
       passage.chapter !== target.chapter ||
       passage.moduleId !== this.navState.moduleId() ||
@@ -218,12 +302,27 @@ export class BibleReaderComponent implements OnInit, OnDestroy {
       return;
     }
     untracked(() => this.navState.clearScrollTarget());
-    requestAnimationFrame(() =>
-      this.host.nativeElement
-        .querySelector(`.v-row[data-verse="${target.verse}"]`)
-        ?.scrollIntoView({ block: target.align }),
-    );
+    requestAnimationFrame(() => {
+      const row = this.host.nativeElement.querySelector<HTMLElement>(`.v-row[data-verse="${target.verse}"]`);
+      if (!row) return;
+      row.scrollIntoView({ block: target.align });
+      if (row.classList.contains("v-row--cards")) this.holdInView(row, target.align);
+    });
   });
+
+  /**
+   * Card rows are only sized once they come near the screen, which moves the verse just
+   * scrolled to. Aligns it again, frame by frame, until it stays put.
+   */
+  private holdInView(row: HTMLElement, block: ScrollLogicalPosition, stillFrames = 0, frames = 0): void {
+    const before = row.getBoundingClientRect().top;
+    requestAnimationFrame(() => {
+      const moved = Math.abs(row.getBoundingClientRect().top - before) > 1;
+      if (moved) row.scrollIntoView({ block });
+      const still = moved ? 0 : stillFrames + 1;
+      if (still < 3 && frames < 30 && row.isConnected) this.holdInView(row, block, still, frames + 1);
+    });
+  }
 
   /** Tells navigation which verse is at the top, so "back" can return to it. */
   private trackTopVerse(list: HTMLElement): void {
@@ -234,7 +333,9 @@ export class BibleReaderComponent implements OnInit, OnDestroy {
     const top = list.getBoundingClientRect().top + parseFloat(getComputedStyle(list).paddingTop);
     for (const row of Array.from(list.querySelectorAll<HTMLElement>(".v-row"))) {
       if (row.getBoundingClientRect().bottom > top + 4) {
-        this.navState.setTopVerse(book, passage.chapter, Number(row.dataset["verse"]));
+        const verse = Number(row.dataset["verse"]);
+        this.topSeen = { chapter: `${book}/${passage.chapter}`, verse };
+        this.navState.setTopVerse(book, passage.chapter, verse);
         return;
       }
     }

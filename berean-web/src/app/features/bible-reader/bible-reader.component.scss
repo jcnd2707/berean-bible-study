@@ -420,6 +420,16 @@
 :host(.reader-theme-dark) .reader-shell {
   background: #1a1815;
   color: #e8e3d8;
+  --il-border: #3a362f;
+  --il-muted: #9c9186;
+  --il-accent: #d7a645;
+  --il-badge-filter: brightness(1.9) saturate(0.8);
+  .il-note {
+    color: #e08a7a;
+  }
+  .strongs-toggle.on {
+    color: var(--il-accent);
+  }
 
   .trans-bar {
     background: #211f1c;
@@ -510,8 +520,15 @@
 }
 
 // ── Strong's / interlinear ────────────────────────────────────────────────────
-.strongs-toggle {
+.view-toggles {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin-left: auto;
+  padding-left: 8px;
+}
+
+.strongs-toggle {
   padding: 1px 8px;
   font: inherit;
   font-size: var(--fs-xs);
@@ -529,6 +546,32 @@
     border-color: #c8922a;
     background: rgba(200, 146, 42, 0.12);
   }
+}
+
+// Word cards. Rows off screen are skipped when drawing, or a long chapter (Psalm 119) drags.
+.v-row--cards {
+  content-visibility: auto;
+  // A guess at a verse's height until it has been drawn once; then the real one is remembered.
+  contain-intrinsic-size: auto 16em;
+  margin-bottom: 12px;
+}
+
+.il-rows {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+
+  button {
+    min-height: var(--tap-min);
+  }
+}
+
+.il-note {
+  margin: -6px 0 10px;
+  font-size: var(--fs-xs);
+  color: #9a3412;
 }
 
 .vt--interlinear {

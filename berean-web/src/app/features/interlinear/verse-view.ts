@@ -13,6 +13,11 @@ export interface InterlinearWord {
   lemmaGloss: string;
 }
 
+/** What to hand the dictionary along with a Strong's number. */
+export function lookupText(word: InterlinearWord): string {
+  return word.english.replace(/[^a-zA-Z' -]/g, "").trim() || word.gloss || word.original;
+}
+
 export function englishLine(words: readonly InterlinearWord[]): string {
   return words
     .map((w) => w.english)

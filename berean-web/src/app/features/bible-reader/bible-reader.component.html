@@ -15,15 +15,28 @@
         {{ tab.label }}
       </span>
     }
-    @if (chapterHasStrongs()) {
-      <button
-        type="button"
-        class="strongs-toggle"
-        [class.on]="showStrongs()"
-        title="Show Strong's numbers under each tagged word"
-        (click)="prefs.setShowStrongs(!showStrongs())"
-      >Strong's</button>
-    }
+    <span class="view-toggles">
+      @if (chapterHasStrongs() && !interlinearOn()) {
+        <button
+          type="button"
+          class="strongs-toggle"
+          [class.on]="showStrongs()"
+          [attr.aria-pressed]="showStrongs()"
+          title="Show Strong's numbers under each tagged word"
+          (click)="prefs.setShowStrongs(!showStrongs())"
+        >Strong's</button>
+      }
+      @if (interlinear.available()) {
+        <button
+          type="button"
+          class="strongs-toggle"
+          [class.on]="interlinearOn()"
+          [attr.aria-pressed]="interlinearOn()"
+          title="Show the chapter word by word with the Greek or Hebrew"
+          (click)="prefs.setShowInterlinear(!prefs.showInterlinear())"
+        >Interlinear</button>
+      }
+    </span>
   </div>
   }
 
@@ -98,15 +111,42 @@
     <ng-template #heading>
       <div class="passage-heading">
         <h1 class="pass-title">{{ passageTitle() }}</h1>
-        <p class="pass-sub">{{ activeTab()?.title ?? navState.moduleId() }}</p>
+        @if (cards(); as c) {
+          @if (c.error) {
+            <p class="pass-sub">{{ activeTab()?.title ?? navState.moduleId() }}</p>
+            <p class="il-note">{{ c.error }}</p>
+          } @else {
+            <p class="pass-sub">American KJV interlinear · {{ c.language === "hebrew" ? "Hebrew" : "Greek" }}</p>
+            <div
+              class="il-rows"
+              role="group"
+              aria-label="Lines on each word card"
+              (pointerdown)="$event.stopPropagation()"
+              (dblclick)="$event.stopPropagation()"
+              (contextmenu)="$event.stopPropagation()"
+            >
+              @for (row of rowChoices; track row.id) {
+                <button
+                  type="button"
+                  class="strongs-toggle"
+                  [class.on]="!prefs.hiddenRows().has(row.id)"
+                  [attr.aria-pressed]="!prefs.hiddenRows().has(row.id)"
+                  (click)="prefs.toggleRow(row.id)"
+                >{{ row.label }}</button>
+              }
+            </div>
+          }
+        } @else {
+          <p class="pass-sub">{{ activeTab()?.title ?? navState.moduleId() }}</p>
+        }
       </div>
     </ng-template>
-    @if (passageTitle() && !loading() && chrome === "full") {
+    @if (passageTitle() && !loading() && !cardsLoading() && chrome === "full") {
       <ng-container *ngTemplateOutlet="heading" />
     }
 
     <!-- Loading -->
-    @if (loading()) {
+    @if (loading() || cardsLoading()) {
       <div class="state-container">
         <div class="loading-dots"><span></span><span></span><span></span></div>
       </div>
@@ -122,7 +162,7 @@
     }
 
     <!-- Verses -->
-    @if (passage() && !loading() && !error()) {
+    @if (passage() && !loading() && !cardsLoading() && !error()) {
       <div
         class="verse-list"
         (dblclick)="onVerseDoubleClick($event)"
@@ -140,12 +180,19 @@
         @for (v of passage()!.verses; track v.verse) {
           <div
             class="v-row"
+            [class.v-row--cards]="cards()?.verses?.has(v.verse)"
             [attr.data-verse]="v.verse"
             [class.sel]="activeVerse() === v.verse"
             (click)="onVerseClick(v)"
           >
             <span class="vn">{{ v.verse }}</span>
-            @if (showStrongs() && v.strongsWords?.length) {
+            @if (cards()?.verses?.get(v.verse); as words) {
+              <app-interlinear-cards
+                [words]="words"
+                [language]="cards()!.language"
+                [hidden]="prefs.hiddenRows()"
+              />
+            } @else if (showStrongs() && v.strongsWords?.length) {
               <span class="vt vt--interlinear">
                 @for (w of v.strongsWords; track $index) {
                   <button
