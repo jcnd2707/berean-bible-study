@@ -280,3 +280,57 @@ export function describeGrammar(code: string, language: "greek" | "hebrew"): str
     .join(" + ");
   return aramaic ? `${text} (Aramaic)` : text;
 }
+
+export type PartOfSpeech =
+  | "noun"
+  | "verb"
+  | "adjective"
+  | "pronoun"
+  | "article"
+  | "preposition"
+  | "conjunction"
+  | "adverb"
+  | "particle";
+
+const GREEK_KINDS: Record<string, PartOfSpeech> = {
+  N: "noun",
+  V: "verb",
+  A: "adjective",
+  T: "article",
+  PREP: "preposition",
+  CONJ: "conjunction",
+  ADV: "adverb",
+  PRT: "particle",
+  COND: "particle",
+  INJ: "particle",
+};
+
+const HEBREW_KINDS: Record<string, PartOfSpeech> = {
+  N: "noun",
+  V: "verb",
+  A: "adjective",
+  P: "pronoun",
+  R: "preposition",
+  C: "conjunction",
+  c: "conjunction",
+  D: "adverb",
+  T: "particle",
+};
+
+/** What a word mainly is, for colouring its grammar code. Null when the code isn't recognised. */
+export function partOfSpeech(code: string, language: "greek" | "hebrew"): PartOfSpeech | null {
+  if (!code) return null;
+
+  if (language === "greek") {
+    const head = code.split(" + ")[0].split("-")[0];
+    if (GREEK_KINDS[head]) return GREEK_KINDS[head];
+    return GREEK_PARTS[head]?.endsWith("pronoun") ? "pronoun" : null;
+  }
+
+  // Prefixes such as "and" or "the" are not what the word is, unless there is nothing else.
+  const segments = code.slice(1).split("/").filter(Boolean);
+  const main = segments.find((s) => "NVAP".includes(s[0])) ?? segments.filter((s) => s[0] !== "S").at(-1);
+  if (!main) return null;
+  if (main.startsWith("Td")) return "article";
+  return HEBREW_KINDS[main[0]] ?? null;
+}

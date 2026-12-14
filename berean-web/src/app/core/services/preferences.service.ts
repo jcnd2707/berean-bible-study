@@ -2,12 +2,17 @@ import { Injectable, signal } from "@angular/core";
 
 export type ReaderTheme = "light" | "dark";
 
+/** Lines of an interlinear word card that can be switched off to shorten the page. */
+export type InterlinearRow = "translit" | "lemma" | "grammar";
+
 @Injectable({ providedIn: "root" })
 export class PreferencesService {
   private readonly FONT_KEY = "berean_fontSize";
   private readonly THEME_KEY = "berean_readerTheme";
   private readonly SPLIT_KEY = "berean_splitViewOnTablet";
   private readonly STRONGS_KEY = "berean_showStrongs";
+  private readonly INTERLINEAR_KEY = "berean_showInterlinear";
+  private readonly HIDDEN_ROWS_KEY = "berean_interlinearHiddenRows";
 
   readonly fontSize = signal<number>(this.loadFont());
   readonly readerTheme = signal<ReaderTheme>(this.loadTheme());
@@ -20,6 +25,22 @@ export class PreferencesService {
   setShowStrongs(on: boolean): void {
     this.showStrongs.set(on);
     this.save(this.STRONGS_KEY, on ? "1" : "0");
+  }
+
+  /** Show the chapter as interlinear word cards (per device, default off). */
+  readonly showInterlinear = signal<boolean>(this.loadFlag(this.INTERLINEAR_KEY));
+  readonly hiddenRows = signal<ReadonlySet<InterlinearRow>>(this.loadHiddenRows());
+
+  setShowInterlinear(on: boolean): void {
+    this.showInterlinear.set(on);
+    this.save(this.INTERLINEAR_KEY, on ? "1" : "0");
+  }
+
+  toggleRow(row: InterlinearRow): void {
+    const next = new Set(this.hiddenRows());
+    if (!next.delete(row)) next.add(row);
+    this.hiddenRows.set(next);
+    this.save(this.HIDDEN_ROWS_KEY, [...next].join(","));
   }
 
   setSplitViewOnTablet(on: boolean): void {
@@ -58,6 +79,15 @@ export class PreferencesService {
       return isNaN(n) ? 13 : Math.max(11, Math.min(22, n));
     } catch {
       return 13;
+    }
+  }
+
+  private loadHiddenRows(): Set<InterlinearRow> {
+    try {
+      const stored = localStorage.getItem(this.HIDDEN_ROWS_KEY)?.split(",") ?? [];
+      return new Set(stored.filter((r): r is InterlinearRow => ["translit", "lemma", "grammar"].includes(r)));
+    } catch {
+      return new Set();
     }
   }
 

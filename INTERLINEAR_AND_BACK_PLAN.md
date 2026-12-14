@@ -1,6 +1,6 @@
 # Plan: interlinear view and "back to where I was"
 
-Status: 2026-12-13. Phases 1 and 2 are merged and deployed. Phase 3 is built on branch `interlinear-tab`; phase 4 is not started.
+Status: 2026-12-13. Phases 1 to 3 are merged and deployed. Phase 4 is built on branch `interlinear-chapter`.
 
 ## Summary
 
@@ -114,9 +114,10 @@ An **Interlinear** tab in the study panel (right panel on desktop, study sheet o
 An **Interlinear** toggle beside the current Strong's toggle (desktop tab bar; phone settings sheet). The reader shows each verse as wrapping word cards: English phrase, original, transliteration, Strong's, dictionary form, grammar badge coloured by part of speech.
 
 - Cards reuse the Phase 3 component logic. Phones fit about three across.
-- Hebrew flows right to left, with prefixes kept on their word.
-- Long chapters (Psalm 119) need off-screen verses skipped when drawing (`content-visibility`).
-- A settings option can hide rows (transliteration, dictionary form, grammar) to shorten the page.
+- Cards run left to right in KJV order in both Testaments, so the English reads naturally. Hebrew reads right to left within its card, with prefixes kept on their word.
+- Long chapters (Psalm 119) need off-screen verses skipped when drawing (`content-visibility`). Because skipped rows are only sized when scrolled near, a jump to a verse re-aligns until the verse stops moving.
+- Rows (transliteration, dictionary form, grammar) can be switched off to shorten the page. The three switches sit under the chapter heading, on every screen size.
+- The English is always the American KJV, whichever translation tab is selected; the chapter heading says so.
 
 ### Credit
 

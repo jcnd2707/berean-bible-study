@@ -9,7 +9,7 @@ import { WordSelectionService } from "../../core/services/word-selection.service
 import { PHONETIC_NORMAL_RATE } from "../dictionary/phonetic-speech";
 import { describeGrammar } from "./grammar";
 import { translitToSpeech } from "./translit-speech";
-import { InterlinearWord, englishLine, originalLine } from "./verse-view";
+import { InterlinearWord, englishLine, lookupText, originalLine } from "./verse-view";
 
 /** The selected verse word by word: the American KJV beside the Greek or Hebrew. */
 @Component({
@@ -112,8 +112,7 @@ export class InterlinearComponent {
   /** Opens the Strong's entry: in the dictionary panel on desktop, the Dictionary tab elsewhere. */
   lookUp(word: InterlinearWord): void {
     if (!word.strongs) return;
-    const text = word.english.replace(/[^a-zA-Z' -]/g, "").trim() || word.gloss || word.original;
-    this.wordSelection.select(text, word.strongs, true);
+    this.wordSelection.select(lookupText(word), word.strongs, true);
   }
 
   isSpeaking(word: InterlinearWord): boolean {

@@ -1,6 +1,6 @@
 // Run with: npm run test:unit (bundles grammar.ts with esbuild, then runs these assertions with node).
 const assert = require('node:assert');
-const { describeGrammar } = require('../.tmp/grammar.bundle.js');
+const { describeGrammar, partOfSpeech } = require('../.tmp/grammar.bundle.js');
 
 const greek = (code, text) => assert.equal(describeGrammar(code, 'greek'), text, code);
 const hebrew = (code, text) => assert.equal(describeGrammar(code, 'hebrew'), text, code);
@@ -51,5 +51,23 @@ hebrew('ANcbsd/Ta', 'Noun, common gender singular determined + Definite article 
 greek('ZZ-1', 'ZZ-1');
 hebrew('HQx', 'Qx');
 assert.equal(describeGrammar('', 'greek'), '');
+
+// the part of speech that colours the badge: the word itself, not its prefixes
+const pos = (code, language, expected) => assert.equal(partOfSpeech(code, language), expected, code);
+pos('N-DSF', 'greek', 'noun');
+pos('V-IAI-3S', 'greek', 'verb');
+pos('T-ASM', 'greek', 'article');
+pos('P-1GS', 'greek', 'pronoun');
+pos('D-NSM', 'greek', 'pronoun');
+pos('CONJ + D-NSM', 'greek', 'conjunction');
+pos('PREP', 'greek', 'preposition');
+pos('HR/Ncfsa', 'hebrew', 'noun');
+pos('Hc/Vqw3ms', 'hebrew', 'verb');
+pos('HC/To', 'hebrew', 'particle');
+pos('HTd', 'hebrew', 'article');
+pos('HR/Sp3ms', 'hebrew', 'preposition');
+pos('ANcbsd/Ta', 'hebrew', 'noun');
+pos('', 'greek', null);
+pos('ZZ', 'greek', null);
 
 console.log('grammar: all assertions passed');
